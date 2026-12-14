@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "Steadier Breathe",
+  "short_name": "Breathe",
+  "description": "Free breathing and meditation timer. 5 seconds in, 5 seconds out. No ads, no account.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0e0d11",
+  "theme_color": "#0e0d11",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

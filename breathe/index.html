@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Steadier</title>
+<meta name="description" content="Free breathing and meditation timer. A ring grows as you breathe in for 5 seconds and shrinks as you breathe out for 5. No ads, no account.">
+<meta name="theme-color" content="#0e0d11">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Breathe">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+/* VOICE calm and plain: a breathing coach that says little
+   IDEA Walter's circle: the lime ring grows as you breathe in and shrinks as you breathe out
+   PICTURE the ring fills the breathing screen; Walter's soundwave circle over grey waves on the meditation screen
+   COLOUR Julien's palette, dark only: near-black #0e0d11, graphite #28272d, lime #ccff35, blue #5c78ff for focus
+   TYPE Lato Bold for names and numbers, Lato Light for text, Regular for small labels
+   LAYOUT one phone column (max 720px), tabs at the bottom, same family as Gym Week and Morning Dots */
+@font-face{font-family:Lato;font-weight:300;font-display:swap;src:url(../fonts/lato-300.woff2) format("woff2")}
+@font-face{font-family:Lato;font-weight:400;font-display:swap;src:url(../fonts/lato-400.woff2) format("woff2")}
+@font-face{font-family:Lato;font-weight:700;font-display:swap;src:url(../fonts/lato-700.woff2) format("woff2")}
+:root{color-scheme:dark;--bg:#0e0d11;--card:#28272d;--ink:#ffffff;--mute:#a8a8b0;--line:#3d3c44;--soft:#35343b;--lime:#ccff35;--on:#0e0d11;--blue2:#5c78ff}
+:root[data-theme]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:300 16px/1.5 Lato,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+h1,h2,h3{margin:0;font-weight:700;line-height:1.1}p{margin:0}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--blue2);outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right)) calc(100px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:max(18px,env(safe-area-inset-top))}
+.brand{margin:0;line-height:0}.brand img{display:block;height:clamp(24px,7vw,30px);width:auto}
+.pill{font-size:13px;font-weight:400;color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:3px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%}
+.pill.err{color:var(--blue2);border-color:currentColor}
+.card{background:var(--card);border-radius:22px;padding:16px;margin-top:12px}.card h2{font-size:20px}
+.go,.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:58px;border-radius:18px;font-weight:700;font-size:18px}
+.go{border:0;background:var(--lime);color:var(--on)}.btn{border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.go svg,.btn svg{width:18px;height:18px;flex:none}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.lab{font-size:14px;font-weight:400;color:var(--mute);margin:14px 0 6px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.seg button{min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--on)}
+.vh{margin-top:22px}.vh h2{font-size:28px}.vh p{color:var(--mute);margin-top:4px}
+.bar{height:6px;background:var(--soft);border-radius:9px;overflow:hidden;max-width:380px;margin:14px auto 0}.bar i{display:block;height:100%;width:0;background:var(--lime);border-radius:9px}
+.left{text-align:center;color:var(--mute);font-size:15px;font-weight:400;margin-top:8px;font-variant-numeric:tabular-nums;min-height:22px}
+.ctl{max-width:460px;margin:10px auto 0}
+.note{font-size:14px;font-weight:400;color:var(--mute);margin-top:12px;text-align:center}
+.done{text-align:center;font-size:17px;margin-bottom:12px}
+</style>
+<header class="top"><h1 class="brand"><img src="../logo.png" alt="Steadier" width="1014" height="151"></h1></header>
+
+<section id="v-today">
+<style>
+.tag{color:var(--mute);font-size:17px;margin-top:4px}
+.hero{background:var(--card);border-radius:22px;padding:18px;margin-top:16px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px 20px;align-items:center}
+.hn{display:flex;align-items:baseline;gap:2px}
+.hn b{font-size:clamp(64px,19vw,96px);line-height:.85;color:var(--lime);font-variant-numeric:tabular-nums}
+.hn span{font-size:28px;font-weight:700;color:var(--mute)}
+.hl{font-size:17px;font-weight:700}
+.d3{display:flex;gap:8px;margin:10px 0 8px}.d3 i{width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--line)}.d3 i.on{background:var(--lime);box-shadow:none}
+.hnote{font-size:14px;font-weight:400;color:var(--mute)}
+.hero .go{grid-column:1/-1}
+.hero.ok{background:var(--lime);color:var(--on)}.hero.ok .hn b,.hero.ok .hn span{color:var(--on)}.hero.ok .d3 i.on{background:var(--on)}.hero.ok .hnote{color:#38450f}.hero.ok .go{background:var(--on);color:var(--lime)}
+.mcs{display:grid;gap:10px;margin-top:12px}
+.mc{display:grid;grid-template-columns:72px minmax(0,1fr) 18px;align-items:center;gap:16px;width:100%;text-align:left;background:var(--card);border:0;border-radius:22px;padding:18px 16px;color:var(--ink)}
+.mc .ic{height:62px;display:grid;place-items:center;border-right:1px solid var(--line);padding-right:14px}.mc .ic svg{width:48px;height:48px}
+.mc b{display:block;font-size:22px;color:var(--ink)}.mc .tx>span{display:block;color:var(--mute);font-size:15px;font-weight:400;margin-top:3px}
+.mc .chev{width:18px;height:18px;color:var(--mute)}
+.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:14px;text-align:center}
+.wk div{display:grid;justify-items:center;gap:6px;font-size:13px;font-weight:400;color:var(--mute)}
+.wk b{font-weight:700}.wk .t b{color:var(--ink);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+.dd{display:grid;gap:4px}.dd i{width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--line)}.dd i.on{background:var(--lime);box-shadow:none}
+.wk small{font-size:12px;color:var(--ink);min-height:18px}
+.wsum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
+.wsum div{background:var(--bg);border-radius:14px;padding:10px 12px}.wsum span{display:block;font-size:13px;font-weight:400;color:var(--mute)}.wsum b{font-size:26px;font-variant-numeric:tabular-nums}
+.rec{list-style:none;margin:8px 0 0;padding:0}
+.rec li{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
+.rec .k{width:12px;height:12px;border-radius:50%;flex:none}.rec .k.b{background:var(--lime)}.rec .k.m{background:var(--mute)}
+.rec .t{flex:1}.rec .t span{display:block;font-size:13px;font-weight:400;color:var(--mute)}
+.rm{background:none;border:0;color:var(--mute);font-size:14px;font-weight:400;min-height:44px;padding:0 4px;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.empty{color:var(--mute);margin-top:8px;font-size:15px}
+.inst p{color:var(--mute);font-weight:400;margin-top:6px}.inst .go{margin-top:12px}
+.about{margin:24px 4px 0;color:var(--mute);font-size:14px;font-weight:400;display:grid;gap:4px}.about b{color:var(--ink)}.about a{color:var(--ink);text-underline-offset:3px}
+</style>
+<p class="tag">Breathe. Meditate. Feel better.</p>
+<div class="hero" id="hero">
+ <p class="hn" aria-label="Breathing sessions today"><b id="t-n">0</b><span>/3</span></p>
+ <div><p class="hl">Breathing today</p><div class="d3" id="t-dots"></div><p class="hnote" id="t-note">The popular 365 method: 3 times a day, 5 minutes each.</p></div>
+ <button class="go" data-act="quick" id="t-go"></button>
+</div>
+<div class="mcs">
+ <button class="mc" data-tab="meditate"><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="10" r="6.5" fill="#a8a8b0"/><path d="M14.5 33c0-8 4.3-14 9.5-14s9.5 6 9.5 14z" fill="#a8a8b0"/><ellipse cx="24" cy="36.5" rx="18" ry="5.5" fill="#a8a8b0"/></svg></span><span class="tx"><b>Meditation</b><span id="t-mtxt">Silent timer for now: 5, 10 or 15 minutes.</span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+ <button class="mc" data-tab="breathe"><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="17" fill="none" stroke="#ccff35" stroke-width="5.5"/></svg></span><span class="tx"><b>Breathing</b><span>5 seconds in, 5 seconds out.</span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+</div>
+<section class="card inst" id="inst" hidden><h2>Keep it on your home screen</h2><p id="inst-t"></p><button class="go" id="inst-b" data-act="install" hidden>Install Breathe</button></section>
+<section class="card"><h2>This week</h2><div class="wk" id="wk"></div><div class="wsum"><div><span>Breathing sessions</span><b id="w-b">0</b></div><div><span>Meditation</span><b id="w-m">0 min</b></div></div></section>
+<section class="card"><h2>Recent</h2><p class="empty" id="r-empty">No sessions yet. Anything over a minute shows up here.</p><ul class="rec" id="recent"></ul></section>
+<section class="about"><p><b>Free.</b> No ads, no subscription, no account.</p><p>Your sessions are saved on this phone only.</p><p>General wellbeing, not medical advice.</p><p><a href="../">More free Steadier apps</a></p></section>
+</section>
+
+<section id="v-breathe" hidden>
+<style>
+.stage{position:relative;width:min(100%,380px);aspect-ratio:1;margin:10px auto 0;display:grid;place-items:center}
+.guide{position:absolute;inset:3%;border-radius:50%;border:1px dashed var(--soft)}
+.ring{position:absolute;inset:3%;border-radius:50%;border:clamp(12px,3.8vw,18px) solid var(--lime);box-shadow:0 0 42px rgba(204,255,53,.42),inset 0 0 30px rgba(204,255,53,.2);transform:scale(.8);will-change:transform}
+.rtx{position:relative;text-align:center;display:grid;gap:2px}
+.ph{font-size:clamp(26px,7.4vw,36px);font-weight:700}
+.cd{font-size:clamp(54px,16vw,84px);font-weight:700;line-height:1;color:var(--lime);font-variant-numeric:tabular-nums}
+.sub{font-size:15px;font-weight:400;color:var(--mute)}
+</style>
+<div class="vh"><h2>Breathing</h2><p>5 seconds in, 5 seconds out</p></div>
+<div class="stage"><div class="guide"></div><div class="ring" id="b-ring"></div><div class="rtx" aria-live="off"><p class="ph" id="b-ph">Ready</p><p class="cd" id="b-cd" hidden>5</p><p class="sub" id="b-sub">5 min</p></div></div>
+<div class="bar"><i id="b-bar"></i></div>
+<p class="left" id="b-left"></p>
+<div class="ctl" id="b-ctl"></div>
+</section>
+
+<section id="v-meditate" hidden>
+<style>
+.mst{position:relative;height:clamp(270px,72vw,350px);margin:8px -16px 0;overflow:hidden;display:grid;place-items:center}
+.waves{position:absolute;left:0;right:0;bottom:0;width:100%;height:72%;-webkit-mask-image:linear-gradient(#000 50%,transparent);mask-image:linear-gradient(#000 50%,transparent)}
+.face{position:relative;width:clamp(150px,44vw,196px);aspect-ratio:1;border-radius:50%;background:#1c1b21;border:2px solid var(--soft);box-shadow:0 0 0 12px rgba(255,255,255,.025),0 0 70px rgba(204,255,53,.07);display:grid;place-items:center}
+.bars{display:flex;align-items:center;justify-content:center;gap:clamp(3px,1vw,5px);height:46%;width:70%}
+.bars i{flex:1;max-width:6px;height:100%;border-radius:4px;background:var(--lime);transform:scaleY(.2);will-change:transform}
+.mtx{text-align:center;margin-top:6px}.mtx b{display:block;font-size:22px}.mtx span{color:var(--mute)}
+</style>
+<div class="vh"><h2>Meditation</h2><p id="m-mode">Silent timer</p></div>
+<div class="mst"><svg class="waves" viewBox="0 0 400 200" preserveAspectRatio="none" aria-hidden="true"><path d="M0 80C80 30 150 50 220 88S340 128 400 62V200H0Z" fill="#16151a"/><path d="M0 125C70 95 140 104 210 130S330 156 400 114V200H0Z" fill="#1b1a20"/><path d="M0 162C90 142 170 147 240 165S350 182 400 156V200H0Z" fill="#222127"/></svg><div class="face"><div class="bars" id="bars" aria-hidden="true"></div></div></div>
+<div class="mtx"><b id="m-t1">Take a moment…</b><span id="m-t2">Just breathe and let go.</span></div>
+<div class="bar"><i id="m-bar"></i></div>
+<p class="left" id="m-left"></p>
+<div class="ctl" id="m-ctl"></div>
+</section>
+
+</div>
+
+<style>
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card);border-top:1px solid var(--line);padding:0 0 env(safe-area-inset-bottom)}
+.tabs div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:720px;margin:0 auto}
+.tabs button{min-height:62px;border:0;background:none;font-weight:700;font-size:15px;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}
+.tabs button::after{content:"";width:26px;height:3px;border-radius:3px;background:transparent}
+.tabs button[aria-current=page]{color:var(--ink)}.tabs button[aria-current=page]::after{background:var(--ink)}
+body.focus .tabs{display:none}
+</style>
+<nav class="tabs" aria-label="Sections"><div><button data-tab="today">Today</button><button data-tab="breathe">Breathe</button><button data-tab="meditate">Meditate</button></div></nav>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const mmss=t=>{t=Math.max(0,Math.round(t));return `${Math.floor(t/60)}:${pad(t%60)}`};
+const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+
+/* Walter's audio. Paths are filled in when his MP3s are published with the app. */
+const MEDIA={med5:'',med10:'',med15:'',cueIn:'',cueOut:''};
+const GOAL=3,BLENS=[180,300,600],MLENS=[300,600,900],VIEWS=['today','breathe','meditate'];
+
+let prefs={bLen:300,cue:'waves',mLen:600};
+try{Object.assign(prefs,JSON.parse(localStorage.getItem('steadier.prefs')||'{}'))}catch(e){}
+prefs.bLen=+prefs.bLen;prefs.mLen=+prefs.mLen;
+if(!BLENS.includes(prefs.bLen))prefs.bLen=300;
+if(!MLENS.includes(prefs.mLen))prefs.mLen=600;
+if(!['waves','bowl','walter','bell'].includes(prefs.cue))prefs.cue='waves';
+const savePrefs=()=>{try{localStorage.setItem('steadier.prefs',JSON.stringify(prefs))}catch(e){}};
+
+let log=[],view='today',S=null,confirmKey=null,ct=0,raf=0,wl=null,ac=null,master=null,nodes=[],cueBuf=null,audio=null;
+if(VIEWS.includes(location.hash.slice(1)))view=location.hash.slice(1);
+
+const hasCues=()=>!!(MEDIA.cueIn&&MEDIA.cueOut);
+const curCue=()=>prefs.cue==='walter'&&!hasCues()?'waves':prefs.cue;
+const guidedFor=len=>!!MEDIA['med'+len/60];
+const anyGuided=()=>MLENS.some(guidedFor);
+
+/* ---------- storage: on this phone only ---------- */
+const KEY='steadier.breathe.log';
+function clean(d){if(!d||typeof d.id!=='string'||!['breathe','meditate'].includes(d.kind))return null;const start=+d.start,sec=+d.sec;if(!isFinite(start)||!isFinite(sec))return null;
+ return{id:d.id,kind:d.kind,date:typeof d.date==='string'?d.date:ymd(new Date(start)),start,sec,len:+d.len||0,full:!!d.full,guided:!!d.guided}}
+function loadLog(){try{const a=JSON.parse(localStorage.getItem(KEY)||'[]');log=(Array.isArray(a)?a.map(clean).filter(Boolean):[]).sort((a,b)=>b.start-a.start)}catch(e){log=[]}}
+function saveLog(){try{localStorage.setItem(KEY,JSON.stringify(log.slice(0,5000)))}catch(e){}}
+function addLog(kind,sec,len,full,guided,start){if(sec<60)return false;
+ const id='s'+start.toString(36)+Math.random().toString(36).slice(2,6),s={id,kind,date:ymd(new Date(start)),start,sec:Math.round(sec),len:Math.round(len),full:!!full,guided:!!guided};
+ log=[s,...log];saveLog();renderToday();return true}
+addEventListener('storage',e=>{if(e.key===KEY){loadLog();renderToday()}});
+
+/* ---------- install ---------- */
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let bip=null;
+function renderInstall(){const c=$('#inst');if(standalone()){c.hidden=true;return}
+ if(bip){c.hidden=false;$('#inst-t').textContent='It opens full screen, works offline and keeps your sessions on this phone.';$('#inst-b').hidden=false}
+ else if(isIOS){c.hidden=false;$('#inst-t').textContent='In Safari, open the Share menu and choose "Add to Home Screen". It then opens full screen and works offline.';$('#inst-b').hidden=true}
+ else c.hidden=true}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;renderInstall()});
+addEventListener('appinstalled',()=>{bip=null;renderInstall()});
+
+/* ---------- today ---------- */
+const dayList=d=>{const k=ymd(d);return log.filter(s=>s.date===k)};
+const breathsToday=()=>dayList(new Date()).filter(s=>s.kind==='breathe').length;
+function when(t){const d=new Date(t),hm=`${pad(d.getHours())}:${pad(d.getMinutes())}`,k=ymd(d),n=new Date(),y=new Date(n.getFullYear(),n.getMonth(),n.getDate()-1);
+ return k===ymd(n)?'Today '+hm:k===ymd(y)?'Yesterday '+hm:`${DOW[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]} · ${hm}`}
+function renderToday(){const nb=breathsToday();
+ $('#t-n').textContent=nb;
+ $('#t-dots').innerHTML=Array.from({length:GOAL},(_,i)=>`<i class="${i<nb?'on':''}"></i>`).join('');
+ $('#hero').classList.toggle('ok',nb>=GOAL);
+ $('#t-note').textContent=nb>=GOAL?`All ${GOAL} done today.`:'The popular 365 method: 3 times a day, 5 minutes each.';
+ $('#t-go').innerHTML=`${PLAY}Start breathing · ${prefs.bLen/60} min`;
+ $('#t-mtxt').textContent=anyGuided()?'Guided by Walter: 5, 10 or 15 minutes.':'Silent timer for now: 5, 10 or 15 minutes.';
+ const now=new Date(),mon=new Date(now.getFullYear(),now.getMonth(),now.getDate()-((now.getDay()+6)%7));let wb=0,wm=0;
+ $('#wk').innerHTML=Array.from({length:7},(_,i)=>{const d=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+i),L=dayList(d),b=L.filter(s=>s.kind==='breathe').length,m=Math.round(L.filter(s=>s.kind==='meditate').reduce((t,s)=>t+s.sec,0)/60);wb+=b;wm+=m;
+  return `<div class="${ymd(d)===ymd(now)?'t':''}" aria-label="${DOW[d.getDay()]}: ${b} breathing, ${m} min meditation"><b>${'MTWTFSS'[i]}</b><span class="dd">${[0,1,2].map(j=>`<i class="${j<b?'on':''}"></i>`).join('')}</span><small>${m?m+'m':''}</small></div>`}).join('');
+ $('#w-b').textContent=wb;$('#w-m').textContent=wm+' min';
+ const R=log.slice(0,6);$('#r-empty').hidden=!!R.length;
+ $('#recent').innerHTML=R.map(s=>`<li><i class="k ${s.kind==='breathe'?'b':'m'}"></i><p class="t"><b>${s.kind==='breathe'?'Breathing':'Meditation'} · ${mmss(s.sec)}</b><span>${esc(when(s.start))}${s.guided?' · with Walter':''}${s.full?'':' · ended early'}</span></p><button class="rm" data-act="rm" data-id="${esc(s.id)}">${confirmKey==='rm:'+s.id?'Tap again to remove':'Remove'}</button></li>`).join('')}
+
+/* ---------- sound ---------- */
+function actx(){try{if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;ac=new C();master=ac.createGain();master.gain.value=.9;master.connect(ac.destination)}if(ac.state==='suspended')ac.resume().catch(()=>{})}catch(e){return null}return ac}
+function unlock(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}actx()}
+function clearSched(){nodes.forEach(n=>{try{n.stop(0)}catch(e){}try{n.disconnect()}catch(e){}});nodes=[]}
+let noise=null;
+function noiseBuf(){if(noise)return noise;const sr=ac.sampleRate,n=sr*4,b=ac.createBuffer(1,n,sr),d=b.getChannelData(0);let b0=0,b1=0,b2=0,mx=0;
+ for(let i=0;i<n;i++){const w=Math.random()*2-1;b0=.99765*b0+w*.099046;b1=.963*b1+w*.2965164;b2=.57*b2+w*1.0526913;d[i]=b0+b1+b2+w*.1848;mx=Math.max(mx,Math.abs(d[i]))}
+ for(let i=0;i<n;i++)d[i]=d[i]/mx*.9;return noise=b}
+const waveLv=x=>{const p=x%10;return p<5?.5-.5*Math.cos(Math.PI*p/5):.5+.5*Math.cos(Math.PI*(p-5)/5)};
+function waves(t,e,len){const src=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();src.buffer=noiseBuf();src.loop=true;f.type='lowpass';f.Q.value=.5;src.connect(f);f.connect(g);g.connect(master);
+ const set=(x,at,ramp)=>{const v=x>=len?0:waveLv(x),G=.03+.4*v,F=200+1400*v;if(ramp){g.gain.linearRampToValueAtTime(G,at);f.frequency.linearRampToValueAtTime(F,at)}else{g.gain.setValueAtTime(G,at);f.frequency.setValueAtTime(F,at)}};
+ set(e,t,false);for(let x=Math.floor(e*2)/2+.5;x<=len+1e-6;x+=.5)set(x,t+x-e,true);
+ g.gain.linearRampToValueAtTime(1e-4,t+len-e+.8);src.start(t);src.stop(t+len-e+1);nodes.push(src)}
+function strike(at,f,peak,dur){const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(1e-4,at);g.gain.exponentialRampToValueAtTime(peak,at+.012);g.gain.exponentialRampToValueAtTime(1e-4,at+dur);o.connect(g);g.connect(master);o.start(at);o.stop(at+dur+.05);nodes.push(o)}
+function bowl(at,hi){const f0=hi?330:247;[[1,.09,4],[2.71,.03,2.6],[5.15,.01,1.4]].forEach(([r,p,d])=>{strike(at,f0*r,p,d);strike(at,f0*r+1.2,p*.6,d)})}
+function bell(at){[[1,.12,5.5],[2.76,.035,3.2],[5.4,.012,1.8]].forEach(([r,p,d])=>{strike(at,294*r,p,d);strike(at,294*r+.9,p*.5,d)})}
+function cue(at,inh){if(curCue()==='walter'&&cueBuf){const s=ac.createBufferSource();s.buffer=cueBuf[inh?0:1];s.connect(master);s.start(at);nodes.push(s);return}bowl(at,inh)}
+function preview(v){if(busy()||!actx())return;clearSched();const t=ac.currentTime+.05;if(v==='waves')waves(t,0,10);else if(v==='bowl'){bowl(t,true);bowl(t+2.5,false)}else if(v==='bell')bell(t)}
+async function loadCues(){if(cueBuf||!hasCues()||!actx())return;try{cueBuf=await Promise.all([MEDIA.cueIn,MEDIA.cueOut].map(async u=>{const r=await fetch(u);return await ac.decodeAudioData(await r.arrayBuffer())}));if(S&&S.state==='run'&&S.kind==='breathe')sched()}catch(e){}}
+function sched(){clearSched();if(!S||S.state!=='run'||S.guided||!actx())return;const e=el(),t=ac.currentTime+.06,len=S.len;
+ if(S.kind==='breathe'){if(S.cue==='waves')waves(t,e,len);else if(S.cue!=='bell')for(let k=Math.ceil(e/5-1e-6);k*5<len;k++)cue(t+k*5-e,k%2===0)}
+ if(S.kind==='meditate'&&e<.5)bell(t);
+ bell(t+len-e)}
+function wake(on){try{if(on){if(!wl&&navigator.wakeLock)navigator.wakeLock.request('screen').then(l=>{wl=l}).catch(()=>{})}else if(wl){wl.release().catch(()=>{});wl=null}}catch(e){}}
+
+/* ---------- sessions ---------- */
+const el=()=>{if(!S)return 0;if(S.guided&&audio)return audio.currentTime||0;return S.acc+(S.state==='run'?(Date.now()-S.t0)/1000:0)};
+function start(kind){unlock();const now=Date.now(),len=kind==='breathe'?prefs.bLen:prefs.mLen;
+ S={kind,len,acc:0,t0:now,startTs:now,state:'run',guided:kind==='meditate'&&guidedFor(len),cue:kind==='breathe'?curCue():'bell',note:''};confirmKey=null;
+ if(S.guided)playGuided();else{if(S.cue==='walter')loadCues();sched()}
+ wake(true);document.body.classList.add('focus');render();loop()}
+function playGuided(){audio=audio||new Audio();audio.preload='auto';audio.src=MEDIA['med'+S.len/60];
+ audio.onloadedmetadata=()=>{if(S&&S.guided&&isFinite(audio.duration)&&audio.duration>0)S.len=audio.duration};
+ audio.onended=()=>{if(S&&S.guided&&S.state==='run')finish(true)};
+ const p=audio.play();if(p&&p.catch)p.catch(()=>{if(S&&S.guided&&S.state==='run'){S.guided=false;S.t0=Date.now();S.note="Walter's audio didn't start, so this is a silent timer.";sched();render()}})}
+function pause(){if(!S||S.state!=='run')return;S.acc=el();S.state='pause';clearSched();if(S.guided&&audio)audio.pause();wake(false);render()}
+function resume(){if(!S||S.state!=='pause')return;unlock();S.t0=Date.now();S.state='run';if(S.guided&&audio){const p=audio.play();if(p&&p.catch)p.catch(()=>{})}else sched();wake(true);render();loop()}
+function finish(full){if(!S||S.state==='done')return;const len=S.len,e=el(),sec=full?len:Math.min(e,len);
+ if(!full||e>len+3)clearSched();if(S.guided&&audio)audio.pause();wake(false);cancelAnimationFrame(raf);
+ const ok=addLog(S.kind,sec,len,full,S.guided,S.startTs),nb=breathsToday();
+ S.state='done';S.logSec=sec;S.msg=!ok?"Under a minute, so it wasn't logged.":S.kind==='breathe'?`${mmss(sec)} logged · ${nb} of ${GOAL} today.`:`${mmss(sec)} logged.`;
+ document.body.classList.remove('focus');confirmKey=null;render()}
+function loop(){cancelAnimationFrame(raf);const f=()=>{if(!S||S.state!=='run')return;if(!S.guided&&el()>=S.len){finish(true);return}
+ if(S.kind==='breathe')drawB();else{drawM();drawBars(performance.now()/1000)}raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f)}
+
+/* ---------- drawing ---------- */
+const PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg>',
+ PAUSE='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="4" width="4.5" height="16" rx="1.5" fill="currentColor"/><rect x="14" y="4" width="4.5" height="16" rx="1.5" fill="currentColor"/></svg>',
+ STOP='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="3" fill="currentColor"/></svg>';
+const seg=(act,opts,cur)=>`<div class="seg" style="grid-template-columns:repeat(${opts.length},minmax(0,1fr))">${opts.map(([v,l])=>`<button data-act="${act}" data-v="${v}" aria-pressed="${String(cur)===String(v)}">${l}</button>`).join('')}</div>`;
+const endBtn=()=>`<button class="btn" data-act="end">${STOP}${confirmKey==='end'?'Tap again':'End'}</button>`;
+function ctlHtml(kind){const st=S&&S.kind===kind?S.state:'idle',nt=S&&S.kind===kind&&S.note?`<p class="note">${esc(S.note)}</p>`:'';
+ if(st==='run')return `<div class="row2"><button class="btn" data-act="pause">${PAUSE}Pause</button>${endBtn()}</div>${nt}`;
+ if(st==='pause')return `<div class="row2"><button class="go" data-act="resume">${PLAY}Resume</button>${endBtn()}</div>${nt}`;
+ if(st==='done')return `<p class="done">${esc(S.msg)}</p><div class="row2"><button class="go" data-act="again">${PLAY}Again</button><button class="btn" data-tab="today">Today</button></div>`;
+ if(kind==='breathe'){const cues=[['waves','Waves'],['bowl','Bowl'],['bell','Bell only']],c=curCue();if(hasCues())cues.splice(2,0,['walter','Walter']);
+  return `<p class="lab">Length</p>${seg('blen',BLENS.map(v=>[v,v/60+' min']),prefs.bLen)}<p class="lab">Sound</p>${seg('cue',cues,c)}<button class="go" data-act="start" style="margin-top:16px">${PLAY}Start</button><p class="note">${CUENOTE[c]} Tap a sound to hear it.</p>`}
+ return `<p class="lab">Length</p>${seg('mlen',MLENS.map(v=>[v,v/60+' min']),prefs.mLen)}<button class="go" data-act="start" style="margin-top:16px">${PLAY}Start</button><p class="note">${guidedFor(prefs.mLen)?'Walter guides this one. Headphones help.':"Walter's guided audio isn't in the app yet, so this is a silent timer with a bell at the start and the end."}</p>`}
+let lastB='',lastM='';
+const CUENOTE={waves:'A soft wave rises as you breathe in and falls as you breathe out, so you can close your eyes.',bowl:'A soft bowl rings at each change: higher to breathe in, lower to breathe out.',walter:'Walter tells you when to breathe in and out.',bell:'No sound until a bell at the end. Follow the ring and the countdown.'};
+function bPhase(e){const p=e%10,inh=p<5,x=inh?p/5:(p-5)/5,ez=.5-.5*Math.cos(Math.PI*x);return{inh,n:5-Math.floor(inh?p:p-5),s:inh?.6+.4*ez:1-.4*ez}}
+function drawB(){const st=S&&S.kind==='breathe'?S.state:'idle',len=st==='idle'?prefs.bLen:S.len,e=st==='idle'?0:Math.min(el(),len);let ph,cd='',sub='',sc=.8;
+ if(st==='run'||st==='pause'){const b=bPhase(Math.min(e,len-.001));ph=st==='pause'?'Paused':b.inh?'Inhale':'Exhale';cd=st==='pause'?'':String(b.n);sc=RM.matches?.85:b.s}
+ else if(st==='done'){ph='Done';sub=mmss(S.logSec)}
+ else{ph='Ready';sub=len/60+' min'}
+ $('#b-ring').style.transform=`scale(${sc.toFixed(4)})`;
+ const tx=ph+'|'+cd+'|'+sub;if(tx!==lastB){lastB=tx;$('#b-ph').textContent=ph;const c=$('#b-cd');c.hidden=!cd;c.textContent=cd;const s=$('#b-sub');s.hidden=!sub;s.textContent=sub}
+ $('#b-bar').style.width=(st==='done'?100:len?e/len*100:0)+'%';
+ $('#b-left').textContent=st==='run'||st==='pause'?`${mmss(len-e)} left`:''}
+function drawM(){const st=S&&S.kind==='meditate'?S.state:'idle',len=st==='idle'?prefs.mLen:S.len,e=st==='idle'?0:Math.min(el(),len),g=S&&S.kind==='meditate'&&S.guided;
+ const t=st==='pause'?['Paused','Tap resume when you are ready.']:st==='done'?['Done',`${mmss(S.logSec)} of stillness.`]:g?['Walter is with you','Close your eyes and follow his voice.']:['Take a moment…','Just breathe and let go.'];
+ const tx=t.join('|');if(tx!==lastM){lastM=tx;$('#m-t1').textContent=t[0];$('#m-t2').textContent=t[1]}
+ $('#m-mode').textContent=st==='idle'?(guidedFor(prefs.mLen)?'Guided by Walter':'Silent timer · bell at the start and end'):g?'Guided by Walter':'Silent timer';
+ $('#m-bar').style.width=(st==='done'?100:len?e/len*100:0)+'%';
+ $('#m-left').textContent=st==='run'||st==='pause'?`${mmss(len-e)} left`:''}
+const NB=21;$('#bars').innerHTML='<i></i>'.repeat(NB);const BARS=[...document.querySelectorAll('#bars i')];
+const base=i=>.22+.6*Math.exp(-(((i-(NB-1)/2)/(NB/3.4))**2));
+function drawBars(t){const run=S&&S.kind==='meditate'&&S.state==='run'&&!RM.matches,g=run&&S.guided,br=.5-.5*Math.cos(2*Math.PI*t/10);
+ BARS.forEach((b,i)=>{const v=!run?base(i)*.55:g?base(i)*(.3+.7*Math.abs(Math.sin(t*6.1+i*1.3)*Math.sin(t*2.3+i*.7))):base(i)*(.42+.38*br+.05*Math.sin(t*1.7+i*.9));b.style.transform=`scaleY(${v.toFixed(3)})`})}
+
+/* ---------- views ---------- */
+function render(){document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===view?'page':'false'));
+ VIEWS.forEach(v=>{$('#v-'+v).hidden=v!==view});
+ renderToday();
+ if(view==='breathe'){$('#b-ctl').innerHTML=ctlHtml('breathe');drawB()}
+ if(view==='meditate'){$('#m-ctl').innerHTML=ctlHtml('meditate');drawM();drawBars(performance.now()/1000)}}
+const busy=()=>S&&(S.state==='run'||S.state==='pause');
+function go(t){if(!VIEWS.includes(t)||(busy()&&t!==S.kind))return;if(S&&S.state==='done'&&t!==S.kind)S=null;if(location.hash!=='#'+t)location.hash=t;else{view=t;render()}window.scrollTo(0,0)}
+function setConfirm(k){confirmKey=k;render();clearTimeout(ct);ct=setTimeout(()=>{confirmKey=null;render()},4000)}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{const tb=e.target.closest('[data-tab]');if(tb){go(tb.dataset.tab);return}
+ const b=e.target.closest('[data-act]');if(!b)return;const A=b.dataset.act,v=b.dataset.v;
+ if(A!=='end'&&A!=='rm')confirmKey=null;
+ switch(A){
+  case 'quick':if(busy())return;S=null;view='breathe';if(location.hash!=='#breathe')location.hash='breathe';window.scrollTo(0,0);start('breathe');break;
+  case 'blen':prefs.bLen=+v;savePrefs();render();break;
+  case 'mlen':prefs.mLen=+v;savePrefs();render();break;
+  case 'cue':prefs.cue=v;savePrefs();render();unlock();preview(v);break;
+  case 'start':start(view==='meditate'?'meditate':'breathe');break;
+  case 'pause':pause();break;
+  case 'resume':resume();break;
+  case 'end':if(confirmKey!=='end'){setConfirm('end');return}clearTimeout(ct);finish(false);break;
+  case 'again':{const k=S?S.kind:view;S=null;start(k);break}
+  case 'rm':{const id=b.dataset.id;if(confirmKey!=='rm:'+id){setConfirm('rm:'+id);return}clearTimeout(ct);confirmKey=null;log=log.filter(s=>s.id!==id);saveLog();renderToday();break}
+  case 'install':if(bip){bip.prompt();bip.userChoice.finally(()=>{bip=null;renderInstall()})}break;}});
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(!VIEWS.includes(h))return;if(busy()&&h!==S.kind){location.hash=S.kind;return}if(S&&S.state==='done'&&h!==S.kind)S=null;view=h;render();window.scrollTo(0,0)});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;renderToday();if(S&&S.state==='run'){wake(true);if(!S.guided){if(el()>=S.len){finish(true);return}sched()}loop()}});
+setInterval(()=>{if(S&&S.state==='run'&&!S.guided&&el()>=S.len)finish(true)},1000);
+setInterval(()=>{if(view==='today')renderToday()},60000);
+RM.addEventListener&&RM.addEventListener('change',render);
+
+loadLog();render();renderInstall();
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>

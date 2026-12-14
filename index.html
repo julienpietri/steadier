@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Steadier · Free wellbeing apps</title>
+<meta name="description" content="Steadier makes small, free apps for breathing, meditation, daily habits and training. No ads, no subscription, no account.">
+<meta name="theme-color" content="#0e0d11">
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+@font-face{font-family:Lato;font-weight:300;font-display:swap;src:url(fonts/lato-300.woff2) format("woff2")}
+@font-face{font-family:Lato;font-weight:400;font-display:swap;src:url(fonts/lato-400.woff2) format("woff2")}
+@font-face{font-family:Lato;font-weight:700;font-display:swap;src:url(fonts/lato-700.woff2) format("woff2")}
+:root{color-scheme:dark;--bg:#0e0d11;--card:#28272d;--ink:#ffffff;--mute:#a8a8b0;--line:#3d3c44;--lime:#ccff35;--on:#0e0d11}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:300 17px/1.55 Lato,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+h1,h2,h3{margin:0;font-weight:700;line-height:1.08}p{margin:0}
+a{color:inherit}
+:focus-visible{outline:3px solid #5c78ff;outline-offset:3px}
+.w{max-width:1100px;margin:0 auto;padding:0 max(20px,env(safe-area-inset-right)) 0 max(20px,env(safe-area-inset-left))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding-top:max(24px,env(safe-area-inset-top))}
+.top img{display:block;height:clamp(26px,6vw,34px);width:auto}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:32px;align-items:center;padding-block:clamp(28px,7vw,72px) clamp(24px,5vw,56px)}
+.hero h1{font-size:clamp(40px,7.4vw,72px);letter-spacing:-.01em}
+.hero p{font-size:clamp(18px,2.4vw,21px);color:var(--mute);margin-top:18px;max-width:30em}
+.hero .cta{display:inline-flex;align-items:center;gap:10px;margin-top:28px;min-height:56px;padding:0 26px;border-radius:18px;background:var(--lime);color:var(--on);font-weight:700;font-size:18px;text-decoration:none}
+.orb{position:relative;width:min(100%,420px);aspect-ratio:1;margin:0 auto;display:grid;place-items:center}
+.orb i{position:absolute;inset:4%;border-radius:50%;border:clamp(14px,3.4vw,20px) solid var(--lime);box-shadow:0 0 50px rgba(204,255,53,.4),inset 0 0 34px rgba(204,255,53,.18);animation:br 10s ease-in-out infinite;transform:scale(.62)}
+.orb b{position:relative;font-size:clamp(18px,2.6vw,24px);white-space:nowrap}
+@keyframes br{0%,100%{transform:scale(.62)}50%{transform:scale(1)}}
+@media(max-width:760px){.hero{grid-template-columns:1fr}.orb{width:min(78%,320px);order:-1}}
+</style>
+<header class="w top"><img src="logo.png" alt="Steadier" width="1014" height="151"></header>
+<section class="w hero">
+ <div>
+  <h1>Help to feel better should be free.</h1>
+  <p>Steadier makes small, simple apps for breathing, daily habits and training. No ads. No subscription. No account. What you log stays on your phone.</p>
+  <a class="cta" href="breathe/"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg>Try Breathe</a>
+ </div>
+ <div class="orb" aria-hidden="true"><i></i><b>5 in · 5 out</b></div>
+</section>
+
+<style>
+.apps{padding-block:clamp(24px,5vw,48px)}
+.apps h2{font-size:clamp(28px,4vw,40px)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:22px}
+.app{background:var(--card);border-radius:24px;padding:22px;display:grid;grid-template-rows:auto auto 1fr auto;gap:10px;text-decoration:none;color:var(--ink)}
+.app svg{width:52px;height:52px}
+.app h3{font-size:24px;margin-top:6px}
+.app p{color:var(--mute);font-size:16px}
+.app .st{font-size:14px;font-weight:700;margin-top:8px}
+.app.live{box-shadow:inset 0 0 0 2px var(--lime)}.app.live .st{color:var(--lime)}
+.app.soon .st{color:var(--mute);font-weight:400}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+</style>
+<section class="w apps">
+ <h2>The apps</h2>
+ <div class="grid">
+  <a class="app live" href="breathe/"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="18" fill="none" stroke="#ccff35" stroke-width="6"/></svg><h3>Breathe</h3><p>Breathing and meditation. A ring grows as you breathe in for 5 seconds and shrinks as you breathe out for 5.</p><span class="st">Open Breathe →</span></a>
+  <div class="app soon"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="12" cy="26" r="7" fill="#ccff35"/><circle cx="26" cy="26" r="7" fill="#ccff35"/><circle cx="40" cy="26" r="6" fill="none" stroke="#3d3c44" stroke-width="2"/></svg><h3>Morning Dots</h3><p>A daily habit tracker. One dot for every habit you keep, and a streak to protect.</p><span class="st">Coming soon</span></div>
+  <div class="app soon"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="20" fill="#ccff35"/><circle cx="26" cy="26" r="14" fill="none" stroke="rgba(0,0,0,.22)" stroke-width="2"/><circle cx="26" cy="26" r="5" fill="#28272d"/></svg><h3>Gym Week</h3><p>Your training week: lifts, runs and rest timers, with the weights to lift next time.</p><span class="st">Coming soon</span></div>
+ </div>
+</section>
+
+<style>
+.why{padding-block:clamp(24px,5vw,48px) clamp(40px,7vw,72px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;border-top:1px solid var(--line)}
+.why h3{font-size:20px}.why p{color:var(--mute);margin-top:6px;font-size:16px}
+@media(max-width:760px){.why{grid-template-columns:1fr}}
+footer{border-top:1px solid var(--line);padding-block:22px max(28px,env(safe-area-inset-bottom));color:var(--mute);font-size:14px;font-weight:400}
+</style>
+<section class="w why">
+ <div><h3>Free, for real</h3><p>No trial, no paywall, no "premium". Every app and every feature is free.</p></div>
+ <div><h3>Your data stays with you</h3><p>No account and no tracking. What you log is saved on your own phone.</p></div>
+ <div><h3>Works like an app</h3><p>Add it to your home screen on iPhone or Android. It opens full screen and works offline.</p></div>
+</section>
+<footer class="w">Steadier · General wellbeing, not medical advice.</footer>
+
+</body>
+</html>
