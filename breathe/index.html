@@ -171,19 +171,19 @@ const RM=matchMedia('(prefers-reduced-motion: reduce)');
 const MEDIA={med5:'',med10:'',med15:'',cueIn:'',cueOut:''};
 const GOAL=3,BLENS=[180,300,600],MLENS=[300,600,900],VIEWS=['today','breathe','meditate'];
 
-let prefs={bLen:300,cue:'waves',mLen:600};
+let prefs={bLen:300,cue:'bowl',mLen:600};
 try{Object.assign(prefs,JSON.parse(localStorage.getItem('steadier.prefs')||'{}'))}catch(e){}
 prefs.bLen=+prefs.bLen;prefs.mLen=+prefs.mLen;
 if(!BLENS.includes(prefs.bLen))prefs.bLen=300;
 if(!MLENS.includes(prefs.mLen))prefs.mLen=600;
-if(!['waves','bowl','walter','bell'].includes(prefs.cue))prefs.cue='waves';
+if(!['bowl','walter','bell'].includes(prefs.cue))prefs.cue='bowl';
 const savePrefs=()=>{try{localStorage.setItem('steadier.prefs',JSON.stringify(prefs))}catch(e){}};
 
 let log=[],view='today',S=null,confirmKey=null,ct=0,raf=0,wl=null,ac=null,master=null,nodes=[],cueBuf=null,audio=null;
 if(VIEWS.includes(location.hash.slice(1)))view=location.hash.slice(1);
 
 const hasCues=()=>!!(MEDIA.cueIn&&MEDIA.cueOut);
-const curCue=()=>prefs.cue==='walter'&&!hasCues()?'waves':prefs.cue;
+const curCue=()=>prefs.cue==='walter'&&!hasCues()?'bowl':prefs.cue;
 const guidedFor=len=>!!MEDIA['med'+len/60];
 const anyGuided=()=>MLENS.some(guidedFor);
 
@@ -232,23 +232,14 @@ function renderToday(){const nb=breathsToday();
 function actx(){try{if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;ac=new C();master=ac.createGain();master.gain.value=.9;master.connect(ac.destination)}if(ac.state==='suspended')ac.resume().catch(()=>{})}catch(e){return null}return ac}
 function unlock(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}actx()}
 function clearSched(){nodes.forEach(n=>{try{n.stop(0)}catch(e){}try{n.disconnect()}catch(e){}});nodes=[]}
-let noise=null;
-function noiseBuf(){if(noise)return noise;const sr=ac.sampleRate,n=sr*4,b=ac.createBuffer(1,n,sr),d=b.getChannelData(0);let b0=0,b1=0,b2=0,mx=0;
- for(let i=0;i<n;i++){const w=Math.random()*2-1;b0=.99765*b0+w*.099046;b1=.963*b1+w*.2965164;b2=.57*b2+w*1.0526913;d[i]=b0+b1+b2+w*.1848;mx=Math.max(mx,Math.abs(d[i]))}
- for(let i=0;i<n;i++)d[i]=d[i]/mx*.9;return noise=b}
-const waveLv=x=>{const p=x%10;return p<5?.5-.5*Math.cos(Math.PI*p/5):.5+.5*Math.cos(Math.PI*(p-5)/5)};
-function waves(t,e,len){const src=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();src.buffer=noiseBuf();src.loop=true;f.type='lowpass';f.Q.value=.5;src.connect(f);f.connect(g);g.connect(master);
- const set=(x,at,ramp)=>{const v=x>=len?0:waveLv(x),G=.03+.4*v,F=200+1400*v;if(ramp){g.gain.linearRampToValueAtTime(G,at);f.frequency.linearRampToValueAtTime(F,at)}else{g.gain.setValueAtTime(G,at);f.frequency.setValueAtTime(F,at)}};
- set(e,t,false);for(let x=Math.floor(e*2)/2+.5;x<=len+1e-6;x+=.5)set(x,t+x-e,true);
- g.gain.linearRampToValueAtTime(1e-4,t+len-e+.8);src.start(t);src.stop(t+len-e+1);nodes.push(src)}
 function strike(at,f,peak,dur){const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(1e-4,at);g.gain.exponentialRampToValueAtTime(peak,at+.012);g.gain.exponentialRampToValueAtTime(1e-4,at+dur);o.connect(g);g.connect(master);o.start(at);o.stop(at+dur+.05);nodes.push(o)}
 function bowl(at,hi){const f0=hi?330:247;[[1,.09,4],[2.71,.03,2.6],[5.15,.01,1.4]].forEach(([r,p,d])=>{strike(at,f0*r,p,d);strike(at,f0*r+1.2,p*.6,d)})}
 function bell(at){[[1,.12,5.5],[2.76,.035,3.2],[5.4,.012,1.8]].forEach(([r,p,d])=>{strike(at,294*r,p,d);strike(at,294*r+.9,p*.5,d)})}
 function cue(at,inh){if(curCue()==='walter'&&cueBuf){const s=ac.createBufferSource();s.buffer=cueBuf[inh?0:1];s.connect(master);s.start(at);nodes.push(s);return}bowl(at,inh)}
-function preview(v){if(busy()||!actx())return;clearSched();const t=ac.currentTime+.05;if(v==='waves')waves(t,0,10);else if(v==='bowl'){bowl(t,true);bowl(t+2.5,false)}else if(v==='bell')bell(t)}
+function preview(v){if(busy()||!actx())return;clearSched();const t=ac.currentTime+.05;if(v==='bowl'){bowl(t,true);bowl(t+2.5,false)}else if(v==='bell')bell(t)}
 async function loadCues(){if(cueBuf||!hasCues()||!actx())return;try{cueBuf=await Promise.all([MEDIA.cueIn,MEDIA.cueOut].map(async u=>{const r=await fetch(u);return await ac.decodeAudioData(await r.arrayBuffer())}));if(S&&S.state==='run'&&S.kind==='breathe')sched()}catch(e){}}
 function sched(){clearSched();if(!S||S.state!=='run'||S.guided||!actx())return;const e=el(),t=ac.currentTime+.06,len=S.len;
- if(S.kind==='breathe'){if(S.cue==='waves')waves(t,e,len);else if(S.cue!=='bell')for(let k=Math.ceil(e/5-1e-6);k*5<len;k++)cue(t+k*5-e,k%2===0)}
+ if(S.kind==='breathe'&&S.cue!=='bell')for(let k=Math.ceil(e/5-1e-6);k*5<len;k++)cue(t+k*5-e,k%2===0);
  if(S.kind==='meditate'&&e<.5)bell(t);
  bell(t+len-e)}
 function wake(on){try{if(on){if(!wl&&navigator.wakeLock)navigator.wakeLock.request('screen').then(l=>{wl=l}).catch(()=>{})}else if(wl){wl.release().catch(()=>{});wl=null}}catch(e){}}
@@ -257,11 +248,11 @@ function wake(on){try{if(on){if(!wl&&navigator.wakeLock)navigator.wakeLock.reque
 const el=()=>{if(!S)return 0;if(S.guided&&audio)return audio.currentTime||0;return S.acc+(S.state==='run'?(Date.now()-S.t0)/1000:0)};
 function start(kind){unlock();const now=Date.now(),len=kind==='breathe'?prefs.bLen:prefs.mLen;
  S={kind,len,acc:0,t0:now,startTs:now,state:'run',guided:kind==='meditate'&&guidedFor(len),cue:kind==='breathe'?curCue():'bell',note:''};confirmKey=null;
- if(S.guided)playGuided();else{if(S.cue==='walter')loadCues();sched()}
+ if(S.guided){playGuided();if(actx())bell(ac.currentTime+.05)}else{if(S.cue==='walter')loadCues();sched()}
  wake(true);document.body.classList.add('focus');render();loop()}
 function playGuided(){audio=audio||new Audio();audio.preload='auto';audio.src=MEDIA['med'+S.len/60];
  audio.onloadedmetadata=()=>{if(S&&S.guided&&isFinite(audio.duration)&&audio.duration>0)S.len=audio.duration};
- audio.onended=()=>{if(S&&S.guided&&S.state==='run')finish(true)};
+ audio.onended=()=>{if(S&&S.guided&&S.state==='run'){if(actx())bell(ac.currentTime+.05);finish(true)}};
  const p=audio.play();if(p&&p.catch)p.catch(()=>{if(S&&S.guided&&S.state==='run'){S.guided=false;S.t0=Date.now();S.note="Walter's audio didn't start, so this is a silent timer.";sched();render()}})}
 function pause(){if(!S||S.state!=='run')return;S.acc=el();S.state='pause';clearSched();if(S.guided&&audio)audio.pause();wake(false);render()}
 function resume(){if(!S||S.state!=='pause')return;unlock();S.t0=Date.now();S.state='run';if(S.guided&&audio){const p=audio.play();if(p&&p.catch)p.catch(()=>{})}else sched();wake(true);render();loop()}
@@ -283,11 +274,11 @@ function ctlHtml(kind){const st=S&&S.kind===kind?S.state:'idle',nt=S&&S.kind===k
  if(st==='run')return `<div class="row2"><button class="btn" data-act="pause">${PAUSE}Pause</button>${endBtn()}</div>${nt}`;
  if(st==='pause')return `<div class="row2"><button class="go" data-act="resume">${PLAY}Resume</button>${endBtn()}</div>${nt}`;
  if(st==='done')return `<p class="done">${esc(S.msg)}</p><div class="row2"><button class="go" data-act="again">${PLAY}Again</button><button class="btn" data-tab="today">Today</button></div>`;
- if(kind==='breathe'){const cues=[['waves','Waves'],['bowl','Bowl'],['bell','Bell only']],c=curCue();if(hasCues())cues.splice(2,0,['walter','Walter']);
+ if(kind==='breathe'){const cues=[['bowl','Bowl'],['bell','Bell only']],c=curCue();if(hasCues())cues.splice(1,0,['walter','Walter']);
   return `<p class="lab">Length</p>${seg('blen',BLENS.map(v=>[v,v/60+' min']),prefs.bLen)}<p class="lab">Sound</p>${seg('cue',cues,c)}<button class="go" data-act="start" style="margin-top:16px">${PLAY}Start</button><p class="note">${CUENOTE[c]} Tap a sound to hear it.</p>`}
  return `<p class="lab">Length</p>${seg('mlen',MLENS.map(v=>[v,v/60+' min']),prefs.mLen)}<button class="go" data-act="start" style="margin-top:16px">${PLAY}Start</button><p class="note">${guidedFor(prefs.mLen)?'Walter guides this one. Headphones help.':"Walter's guided audio isn't in the app yet, so this is a silent timer with a bell at the start and the end."}</p>`}
 let lastB='',lastM='';
-const CUENOTE={waves:'A soft wave rises as you breathe in and falls as you breathe out, so you can close your eyes.',bowl:'A soft bowl rings at each change: higher to breathe in, lower to breathe out.',walter:'Walter tells you when to breathe in and out.',bell:'No sound until a bell at the end. Follow the ring and the countdown.'};
+const CUENOTE={bowl:'A soft bowl rings at each change: higher to breathe in, lower to breathe out.',walter:'Walter tells you when to breathe in and out.',bell:'No sound until a bell at the end. Follow the ring and the countdown.'};
 function bPhase(e){const p=e%10,inh=p<5,x=inh?p/5:(p-5)/5,ez=.5-.5*Math.cos(Math.PI*x);return{inh,n:5-Math.floor(inh?p:p-5),s:inh?.6+.4*ez:1-.4*ez}}
 function drawB(){const st=S&&S.kind==='breathe'?S.state:'idle',len=st==='idle'?prefs.bLen:S.len,e=st==='idle'?0:Math.min(el(),len);let ph,cd='',sub='',sc=.8;
  if(st==='run'||st==='pause'){const b=bPhase(Math.min(e,len-.001));ph=st==='pause'?'Paused':b.inh?'Inhale':'Exhale';cd=st==='pause'?'':String(b.n);sc=RM.matches?.85:b.s}
