@@ -93,6 +93,7 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 .rm{background:none;border:0;color:var(--mute);font-size:14px;font-weight:400;min-height:44px;padding:0 4px;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
 .empty{color:var(--mute);margin-top:8px;font-size:15px}
 .inst p{color:var(--mute);font-weight:400;margin-top:6px}.inst .go{margin-top:12px}
+.data p{color:var(--mute);font-weight:400;margin-top:6px}.data .row2{margin-top:12px}.data .btn{min-height:50px;font-size:16px}.data .dnote{color:var(--ink);min-height:22px;margin-top:10px}
 .about{margin:24px 4px 0;color:var(--mute);font-size:14px;font-weight:400;display:grid;gap:4px}.about b{color:var(--ink)}.about a{color:var(--ink);text-underline-offset:3px}
 </style>
 <p class="tag">Breathe. Meditate. Feel better.</p>
@@ -108,7 +109,8 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 <section class="card inst" id="inst" hidden><h2>Keep it on your home screen</h2><p id="inst-t"></p><button class="go" id="inst-b" data-act="install" hidden>Install Breathe</button></section>
 <section class="card"><h2>This week</h2><div class="wk" id="wk"></div><div class="wsum"><div><span>Breathing sessions</span><b id="w-b">0</b></div><div><span>Meditation</span><b id="w-m">0 min</b></div></div></section>
 <section class="card"><h2>Recent</h2><p class="empty" id="r-empty">No sessions yet. Anything over a minute shows up here.</p><ul class="rec" id="recent"></ul></section>
-<section class="about"><p><b>Free.</b> No ads, no subscription, no account.</p><p>Your sessions are saved on this phone only.</p><p>General wellbeing, not medical advice.</p><p><a href="../">More free Steadier apps</a></p></section>
+<section class="card data"><h2>Your data</h2><p>Your sessions are saved on this device only. Nothing is sent anywhere. To move them to another device, or keep a backup, save a backup file and open it on the other device.</p><div class="row2"><button class="btn" data-act="export">Save backup</button><button class="btn" data-act="import">Load backup</button></div><input type="file" id="imp" accept=".json,application/json" hidden><p class="dnote" id="d-note" role="status"></p></section>
+<section class="about"><p><b>Free.</b> No ads, no subscription, no account.</p><p>General wellbeing, not medical advice.</p><p><a href="../">More free Steadier apps</a></p></section>
 </section>
 
 <section id="v-breathe" hidden>
@@ -203,11 +205,29 @@ const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator
 const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 let bip=null;
 function renderInstall(){const c=$('#inst');if(standalone()){c.hidden=true;return}
- if(bip){c.hidden=false;$('#inst-t').textContent='It opens full screen, works offline and keeps your sessions on this phone.';$('#inst-b').hidden=false}
+ if(bip){c.hidden=false;$('#inst-t').textContent='It opens full screen, works offline and keeps your sessions on this device.';$('#inst-b').hidden=false}
  else if(isIOS){c.hidden=false;$('#inst-t').textContent='In Safari, open the Share menu and choose "Add to Home Screen". It then opens full screen and works offline.';$('#inst-b').hidden=true}
  else c.hidden=true}
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;renderInstall()});
 addEventListener('appinstalled',()=>{bip=null;renderInstall()});
+
+/* ---------- move my data: a backup file the person keeps ---------- */
+const dnote=t=>{$('#d-note').textContent=t};
+function exportData(){const data={app:'steadier-breathe',version:1,exported:new Date().toISOString(),sessions:log.map(({id,kind,date,start,sec,len,full,guided})=>({id,kind,date,start,sec,len,full,guided}))},
+  name=`steadier-breathe-backup-${ymd(new Date())}.json`,blob=new Blob([JSON.stringify(data)],{type:'application/json'}),n=data.sessions.length,msg=`${n} session${n===1?'':'s'}`;
+ try{const f=new File([blob],name,{type:'application/json'});
+  if(isIOS&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:'Breathe backup'}).then(()=>dnote(`Backup saved: ${msg}.`)).catch(e=>{if(!e||e.name!=='AbortError')download(blob,name,msg)});return}}catch(e){}
+ download(blob,name,msg)}
+function download(blob,name,msg){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);dnote(`Backup saved to your downloads: ${msg}.`)}
+function importData(file){const r=new FileReader();
+ r.onload=()=>{try{const d=JSON.parse(r.result),arr=Array.isArray(d)?d:(d&&Array.isArray(d.sessions)?d.sessions:null);if(!arr)throw 0;
+   const have=new Set(log.map(s=>s.id));let add=0,skip=0;
+   for(const x of arr){const c=clean(x);if(!c)continue;if(have.has(c.id)){skip++;continue}log.push(c);have.add(c.id);add++}
+   log.sort((a,b)=>b.start-a.start);saveLog();renderToday();
+   dnote(add?`Added ${add} session${add===1?'':'s'}${skip?` (${skip} already here)`:''}.`:skip?'Nothing new: those sessions are already here.':'No sessions found in that file.')}
+  catch(e){dnote("That file isn't a backup from this app.")}};
+ r.onerror=()=>dnote("Couldn't read that file.");r.readAsText(file)}
+$('#imp').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(f)importData(f);e.target.value=''});
 
 /* ---------- today ---------- */
 const dayList=d=>{const k=ymd(d);return log.filter(s=>s.date===k)};
@@ -324,6 +344,8 @@ document.addEventListener('click',e=>{const tb=e.target.closest('[data-tab]');if
   case 'end':if(confirmKey!=='end'){setConfirm('end');return}clearTimeout(ct);finish(false);break;
   case 'again':{const k=S?S.kind:view;S=null;start(k);break}
   case 'rm':{const id=b.dataset.id;if(confirmKey!=='rm:'+id){setConfirm('rm:'+id);return}clearTimeout(ct);confirmKey=null;log=log.filter(s=>s.id!==id);saveLog();renderToday();break}
+  case 'export':exportData();break;
+  case 'import':$('#imp').click();break;
   case 'install':if(bip){bip.prompt();bip.userChoice.finally(()=>{bip=null;renderInstall()})}break;}});
 addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(!VIEWS.includes(h))return;if(busy()&&h!==S.kind){location.hash=S.kind;return}if(S&&S.state==='done'&&h!==S.kind)S=null;view=h;render();window.scrollTo(0,0)});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;renderToday();if(S&&S.state==='run'){wake(true);if(!S.guided){if(el()>=S.len){finish(true);return}sched()}loop()}});
