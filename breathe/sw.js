@@ -1,6 +1,6 @@
 // Steadier Breathe: keeps the app working offline.
 // Change V when files change, so phones pick up the new version.
-const V = 'breathe-v4';
+const V = 'breathe-v5';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png',
   './icon-maskable-512.png', './apple-touch-icon.png', './favicon.png', '../logo.png',
   '../fonts/lato-300.woff2', '../fonts/lato-400.woff2', '../fonts/lato-700.woff2',

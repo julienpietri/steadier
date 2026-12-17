@@ -108,7 +108,6 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 </div>
 <section class="card inst" id="inst" hidden><h2>Keep it on your home screen</h2><p id="inst-t"></p><button class="go" id="inst-b" data-act="install" hidden>Install Breathe</button></section>
 <section class="card"><h2>This week</h2><div class="wk" id="wk"></div><div class="wsum"><div><span>Breathing sessions</span><b id="w-b">0</b></div><div><span>Meditation</span><b id="w-m">0 min</b></div></div></section>
-<section class="card"><h2>Recent</h2><p class="empty" id="r-empty">No sessions yet. Anything over a minute shows up here.</p><ul class="rec" id="recent"></ul></section>
 <section class="card data"><h2>Your data</h2><p>Your sessions are saved on this device only. Nothing is sent anywhere. To move them to another device, or keep a backup, save a backup file and open it on the other device.</p><div class="row2"><button class="btn" data-act="export">Save backup</button><button class="btn" data-act="import">Load backup</button></div><input type="file" id="imp" accept=".json,application/json" hidden><p class="dnote" id="d-note" role="status"></p></section>
 <section class="about"><p><b>Free.</b> No ads, no subscription, no account.</p><p>Voices are made with AI.</p><p>General wellbeing, not medical advice.</p><p><a href="../">More free Steadier apps</a></p></section>
 </section>
@@ -189,7 +188,7 @@ let log=[],view='today',S=null,confirmKey=null,ct=0,raf=0,wl=null,ac=null,master
 if(VIEWS.includes(location.hash.slice(1)))view=location.hash.slice(1);
 
 const hasCues=()=>!!(MEDIA.cueIn.length&&MEDIA.cueOut.length&&MEDIA.start.length&&MEDIA.end.length);
-const curCue=()=>prefs.cue==='walter'&&!hasCues()?'bowl':prefs.cue;
+const curCue=()=>hasCues()?'walter':'bowl'; // Walter only; the bowl is the fallback if his clips can't load
 const guidedFor=len=>!!MEDIA['med'+len/60];
 const anyGuided=()=>MLENS.some(guidedFor);
 
@@ -207,10 +206,12 @@ addEventListener('storage',e=>{if(e.key===KEY){loadLog();renderToday()}});
 /* ---------- install ---------- */
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const isMacSafari=!isIOS&&/Macintosh/.test(navigator.userAgent)&&/Safari/.test(navigator.userAgent)&&!/Chrome|Chromium|Edg|Firefox|OPR/.test(navigator.userAgent);
 let bip=null;
 function renderInstall(){const c=$('#inst');if(standalone()){c.hidden=true;return}
  if(bip){c.hidden=false;$('#inst-t').textContent='It opens full screen, works offline and keeps your sessions on this device.';$('#inst-b').hidden=false}
- else if(isIOS){c.hidden=false;$('#inst-t').textContent='In Safari, open the Share menu and choose "Add to Home Screen". It then opens full screen and works offline.';$('#inst-b').hidden=true}
+ else if(isIOS){c.hidden=false;$('#inst-t').textContent='In Safari, tap Share (the square with an arrow; on newer iPhones it can be inside the ••• menu), then "Add to Home Screen". It then opens full screen like an app.';$('#inst-b').hidden=true}
+ else if(isMacSafari){c.hidden=false;$('#inst-t').textContent='In Safari, choose File, then "Add to Dock". It then opens in its own window like an app.';$('#inst-b').hidden=true}
  else c.hidden=true}
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;renderInstall()});
 addEventListener('appinstalled',()=>{bip=null;renderInstall()});
@@ -248,9 +249,7 @@ function renderToday(){const nb=breathsToday();
  const now=new Date(),mon=new Date(now.getFullYear(),now.getMonth(),now.getDate()-((now.getDay()+6)%7));let wb=0,wm=0;
  $('#wk').innerHTML=Array.from({length:7},(_,i)=>{const d=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+i),L=dayList(d),b=L.filter(s=>s.kind==='breathe').length,m=Math.round(L.filter(s=>s.kind==='meditate').reduce((t,s)=>t+s.sec,0)/60);wb+=b;wm+=m;
   return `<div class="${ymd(d)===ymd(now)?'t':''}" aria-label="${DOW[d.getDay()]}: ${b} breathing, ${m} min meditation"><b>${'MTWTFSS'[i]}</b><span class="dd">${[0,1,2].map(j=>`<i class="${j<b?'on':''}"></i>`).join('')}</span><small>${m?m+'m':''}</small></div>`}).join('');
- $('#w-b').textContent=wb;$('#w-m').textContent=wm+' min';
- const R=log.slice(0,6);$('#r-empty').hidden=!!R.length;
- $('#recent').innerHTML=R.map(s=>`<li><i class="k ${s.kind==='breathe'?'b':'m'}"></i><p class="t"><b>${s.kind==='breathe'?'Breathing':'Meditation'} · ${mmss(s.sec)}</b><span>${esc(when(s.start))}${s.guided?' · with Walter':''}${s.full?'':' · ended early'}</span></p><button class="rm" data-act="rm" data-id="${esc(s.id)}">${confirmKey==='rm:'+s.id?'Tap again to remove':'Remove'}</button></li>`).join('')}
+ $('#w-b').textContent=wb;$('#w-m').textContent=wm+' min'}
 
 /* ---------- sound ---------- */
 function actx(){try{if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;ac=new C();master=ac.createGain();master.gain.value=.9;master.connect(ac.destination)}if(ac.state==='suspended')ac.resume().catch(()=>{})}catch(e){return null}return ac}
@@ -312,8 +311,7 @@ function ctlHtml(kind){const st=S&&S.kind===kind?S.state:'idle',nt=S&&S.kind===k
  if(st==='run')return `<div class="row2"><button class="btn" data-act="pause">${PAUSE}Pause</button>${endBtn()}</div>${nt}`;
  if(st==='pause')return `<div class="row2"><button class="go" data-act="resume">${PLAY}Resume</button>${endBtn()}</div>${nt}`;
  if(st==='done')return `<p class="done">${esc(S.msg)}</p><div class="row2"><button class="go" data-act="again">${PLAY}Again</button><button class="btn" data-tab="today">Today</button></div>`;
- if(kind==='breathe'){const cues=[['bowl','Bowl'],['bell','Bell only']],c=curCue();if(hasCues())cues.splice(1,0,['walter','Walter']);
-  return `<p class="lab">Length</p>${seg('blen',BLENS.map(v=>[v,v/60+' min']),prefs.bLen)}<p class="lab">Sound</p>${seg('cue',cues,c)}<button class="go" data-act="start" style="margin-top:16px">${PLAY}Start</button><p class="note">${CUENOTE[c]} Tap a sound to hear it.</p>`}
+ if(kind==='breathe')return `<p class="lab">Length</p>${seg('blen',BLENS.map(v=>[v,v/60+' min']),prefs.bLen)}<button class="go" data-act="start" style="margin-top:16px">${PLAY}Start</button><p class="note">${hasCues()?'Walter starts you off and says your first three breaths. Then a soft bowl keeps the pace, and he says goodbye at the end.':CUENOTE.bowl}</p>`;
  return `<p class="lab">Length</p>${seg('mlen',MLENS.map(v=>[v,v/60+' min']),prefs.mLen)}<button class="go" data-act="start" style="margin-top:16px">${PLAY}Start</button><p class="note">${guidedFor(prefs.mLen)?'Walter guides this one. Headphones help.':"Walter's guided audio isn't in the app yet, so this is a silent timer with a bell at the start and the end."}</p>`}
 let lastB='',lastM='';
 const CUENOTE={bowl:'A soft bowl rings at each change: higher to breathe in, lower to breathe out.',walter:'Walter starts you off and says your first three breaths, then the bowl takes over. He says goodbye at the end.',bell:'No sound until a bell at the end. Follow the ring and the countdown.'};
@@ -323,7 +321,7 @@ function drawB(){const st=S&&S.kind==='breathe'?S.state:'idle',len=st==='idle'?p
  else if(st==='run'||st==='pause'){const b=bPhase(Math.min(e,len-.001));ph=st==='pause'?'Paused':b.inh?'Inhale':'Exhale';cd=st==='pause'?'':String(b.n);sc=RM.matches?.85:b.s}
  else if(st==='done'){ph='Done';sub=mmss(S.logSec)}
  else{ph='Ready';sub=len/60+' min'}
- $('#b-ring').style.transform=`scale(${sc.toFixed(4)})`;
+ const rg=$('#b-ring');if(RM.matches&&st==='run'&&e>=0){const v=(bPhase(Math.min(e,len-.001)).s-.6)/.4;rg.style.transform='scale(.85)';rg.style.opacity=(.3+.7*v).toFixed(3)}else{rg.style.transform=`scale(${sc.toFixed(4)})`;rg.style.opacity=''}
  const tx=ph+'|'+cd+'|'+sub;if(tx!==lastB){lastB=tx;$('#b-ph').textContent=ph;const c=$('#b-cd');c.hidden=!cd;c.textContent=cd;const s=$('#b-sub');s.hidden=!sub;s.textContent=sub}
  $('#b-bar').style.width=(st==='done'?100:len?Math.max(e,0)/len*100:0)+'%';
  $('#b-left').textContent=st==='run'||st==='pause'?`${mmss(len-Math.max(e,0))} left`:''}
