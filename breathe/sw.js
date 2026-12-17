@@ -1,9 +1,13 @@
 // Steadier Breathe: keeps the app working offline.
 // Change V when files change, so phones pick up the new version.
-const V = 'breathe-v3';
+const V = 'breathe-v4';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png',
   './icon-maskable-512.png', './apple-touch-icon.png', './favicon.png', '../logo.png',
-  '../fonts/lato-300.woff2', '../fonts/lato-400.woff2', '../fonts/lato-700.woff2'];
+  '../fonts/lato-300.woff2', '../fonts/lato-400.woff2', '../fonts/lato-700.woff2',
+  // Walter's short clips (small) are kept for offline use; the long meditations are not.
+  './audio/cue-in-1.mp3', './audio/cue-in-2.mp3', './audio/cue-in-3.mp3',
+  './audio/cue-out-1.mp3', './audio/cue-out-2.mp3', './audio/cue-out-3.mp3',
+  './audio/start-1.mp3', './audio/start-2.mp3', './audio/end-1.mp3', './audio/end-2.mp3'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
@@ -18,6 +22,8 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const r = e.request;
   if (r.method !== 'GET' || new URL(r.url).origin !== location.origin) return;
+  // Long meditations stream from the network (phones ask for them in pieces).
+  if (new URL(r.url).pathname.includes('/audio/med-')) return;
   // The page itself: try the network first so updates arrive, fall back to the saved copy offline.
   if (r.mode === 'navigate') {
     e.respondWith(fetch(r).then(res => {

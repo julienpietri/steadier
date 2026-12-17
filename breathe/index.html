@@ -110,7 +110,7 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 <section class="card"><h2>This week</h2><div class="wk" id="wk"></div><div class="wsum"><div><span>Breathing sessions</span><b id="w-b">0</b></div><div><span>Meditation</span><b id="w-m">0 min</b></div></div></section>
 <section class="card"><h2>Recent</h2><p class="empty" id="r-empty">No sessions yet. Anything over a minute shows up here.</p><ul class="rec" id="recent"></ul></section>
 <section class="card data"><h2>Your data</h2><p>Your sessions are saved on this device only. Nothing is sent anywhere. To move them to another device, or keep a backup, save a backup file and open it on the other device.</p><div class="row2"><button class="btn" data-act="export">Save backup</button><button class="btn" data-act="import">Load backup</button></div><input type="file" id="imp" accept=".json,application/json" hidden><p class="dnote" id="d-note" role="status"></p></section>
-<section class="about"><p><b>Free.</b> No ads, no subscription, no account.</p><p>General wellbeing, not medical advice.</p><p><a href="../">More free Steadier apps</a></p></section>
+<section class="about"><p><b>Free.</b> No ads, no subscription, no account.</p><p>Voices are made with AI.</p><p>General wellbeing, not medical advice.</p><p><a href="../">More free Steadier apps</a></p></section>
 </section>
 
 <section id="v-breathe" hidden>
@@ -169,11 +169,15 @@ const mmss=t=>{t=Math.max(0,Math.round(t));return `${Math.floor(t/60)}:${pad(t%6
 const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const RM=matchMedia('(prefers-reduced-motion: reduce)');
 
-/* Walter's audio. Paths are filled in when his MP3s are published with the app. */
-const MEDIA={med5:'',med10:'',med15:'',cueIn:'',cueOut:''};
+/* Walter's audio (temporary voice for now; same file names when Walter's real voice comes in). */
+const A=n=>'audio/'+n+'.mp3';
+const MEDIA={med5:A('med-5'),med10:A('med-10'),med15:A('med-15'),
+ cueIn:[A('cue-in-1'),A('cue-in-2'),A('cue-in-3')],cueOut:[A('cue-out-1'),A('cue-out-2'),A('cue-out-3')],
+ start:[A('start-1'),A('start-2')],end:[A('end-1'),A('end-2')]};
+const LEAD=8; // seconds of lead-in before the first breath, while Walter says the start line
 const GOAL=3,BLENS=[180,300,600],MLENS=[300,600,900],VIEWS=['today','breathe','meditate'];
 
-let prefs={bLen:300,cue:'bowl',mLen:600};
+let prefs={bLen:300,cue:'walter',mLen:600};
 try{Object.assign(prefs,JSON.parse(localStorage.getItem('steadier.prefs')||'{}'))}catch(e){}
 prefs.bLen=+prefs.bLen;prefs.mLen=+prefs.mLen;
 if(!BLENS.includes(prefs.bLen))prefs.bLen=300;
@@ -184,7 +188,7 @@ const savePrefs=()=>{try{localStorage.setItem('steadier.prefs',JSON.stringify(pr
 let log=[],view='today',S=null,confirmKey=null,ct=0,raf=0,wl=null,ac=null,master=null,nodes=[],cueBuf=null,audio=null;
 if(VIEWS.includes(location.hash.slice(1)))view=location.hash.slice(1);
 
-const hasCues=()=>!!(MEDIA.cueIn&&MEDIA.cueOut);
+const hasCues=()=>!!(MEDIA.cueIn.length&&MEDIA.cueOut.length&&MEDIA.start.length&&MEDIA.end.length);
 const curCue=()=>prefs.cue==='walter'&&!hasCues()?'bowl':prefs.cue;
 const guidedFor=len=>!!MEDIA['med'+len/60];
 const anyGuided=()=>MLENS.some(guidedFor);
@@ -255,19 +259,33 @@ function clearSched(){nodes.forEach(n=>{try{n.stop(0)}catch(e){}try{n.disconnect
 function strike(at,f,peak,dur){const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(1e-4,at);g.gain.exponentialRampToValueAtTime(peak,at+.012);g.gain.exponentialRampToValueAtTime(1e-4,at+dur);o.connect(g);g.connect(master);o.start(at);o.stop(at+dur+.05);nodes.push(o)}
 function bowl(at,hi){const f0=hi?330:247;[[1,.09,4],[2.71,.03,2.6],[5.15,.01,1.4]].forEach(([r,p,d])=>{strike(at,f0*r,p,d);strike(at,f0*r+1.2,p*.6,d)})}
 function bell(at){[[1,.12,5.5],[2.76,.035,3.2],[5.4,.012,1.8]].forEach(([r,p,d])=>{strike(at,294*r,p,d);strike(at,294*r+.9,p*.5,d)})}
-function cue(at,inh){if(curCue()==='walter'&&cueBuf){const s=ac.createBufferSource();s.buffer=cueBuf[inh?0:1];s.connect(master);s.start(at);nodes.push(s);return}bowl(at,inh)}
-function preview(v){if(busy()||!actx())return;clearSched();const t=ac.currentTime+.05;if(v==='bowl'){bowl(t,true);bowl(t+2.5,false)}else if(v==='bell')bell(t)}
-async function loadCues(){if(cueBuf||!hasCues()||!actx())return;try{cueBuf=await Promise.all([MEDIA.cueIn,MEDIA.cueOut].map(async u=>{const r=await fetch(u);return await ac.decodeAudioData(await r.arrayBuffer())}));if(S&&S.state==='run'&&S.kind==='breathe')sched()}catch(e){}}
-function sched(){clearSched();if(!S||S.state!=='run'||S.guided||!actx())return;const e=el(),t=ac.currentTime+.06,len=S.len;
- if(S.kind==='breathe'&&S.cue!=='bell')for(let k=Math.ceil(e/5-1e-6);k*5<len;k++)cue(t+k*5-e,k%2===0);
- if(S.kind==='meditate'&&e<.5)bell(t);
- bell(t+len-e)}
+let cueLoad=null;
+function loadCues(){if(cueBuf)return Promise.resolve(cueBuf);if(!hasCues()||!actx())return Promise.resolve(null);
+ if(!cueLoad)cueLoad=Promise.all(['cueIn','cueOut','start','end'].map(k=>Promise.all(MEDIA[k].map(async u=>{const r=await fetch(u);if(!r.ok)throw new Error(u);return await ac.decodeAudioData(await r.arrayBuffer())}))))
+  .then(([i,o,st,en])=>{cueBuf={in:i,out:o,start:st,end:en};if(S&&S.state==='run'&&S.kind==='breathe'&&S.cue==='walter')sched();return cueBuf})
+  .catch(()=>{cueLoad=null;return null});
+ return cueLoad}
+function clip(buf,at){const s=ac.createBufferSource();s.buffer=buf;s.connect(master);s.start(Math.max(at,ac.currentTime));nodes.push(s)}
+// Walter says the first three breaths (in and out), then the bowl takes over.
+function cue(at,k){const inh=k%2===0,n=Math.floor(k/2),L=cueBuf&&(inh?cueBuf.in:cueBuf.out);if(S&&S.cue==='walter'&&L&&n<3){clip(L[n%L.length],at);return}bowl(at,inh)}
+function preview(v){if(busy()||!actx())return;clearSched();const t=ac.currentTime+.05;
+ if(v==='bowl'){bowl(t,true);bowl(t+2.5,false)}else if(v==='bell')bell(t);
+ else if(v==='walter')loadCues().then(b=>{if(!b||busy())return;clearSched();const t2=ac.currentTime+.05;clip(b.in[0],t2);clip(b.out[0],t2+2.5)})}
+function sched(){clearSched();if(!S||S.state!=='run'||S.guided||!actx())return;const lead=S.lead||0,b=el()-lead,t=ac.currentTime+.06,len=S.len,at=x=>t+x-b;
+ if(S.kind==='breathe'){const w=S.cue==='walter'&&cueBuf;
+  if(w&&b<-lead+1.5)clip(cueBuf.start[S.si%cueBuf.start.length],at(-lead+.4));
+  if(S.cue!=='bell')for(let k=Math.max(0,Math.ceil(b/5-1e-6));k*5<len;k++)cue(at(k*5),k);
+  bell(at(len));
+  if(w)clip(cueBuf.end[S.ei%cueBuf.end.length],at(len+1.8))}
+ else{if(b<.5)bell(t);bell(at(len))}}
 function wake(on){try{if(on){if(!wl&&navigator.wakeLock)navigator.wakeLock.request('screen').then(l=>{wl=l}).catch(()=>{})}else if(wl){wl.release().catch(()=>{});wl=null}}catch(e){}}
 
 /* ---------- sessions ---------- */
+const over=()=>el()>=S.len+(S.lead||0);
 const el=()=>{if(!S)return 0;if(S.guided&&audio)return audio.currentTime||0;return S.acc+(S.state==='run'?(Date.now()-S.t0)/1000:0)};
 function start(kind){unlock();const now=Date.now(),len=kind==='breathe'?prefs.bLen:prefs.mLen;
- S={kind,len,acc:0,t0:now,startTs:now,state:'run',guided:kind==='meditate'&&guidedFor(len),cue:kind==='breathe'?curCue():'bell',note:''};confirmKey=null;
+ S={kind,len,acc:0,t0:now,startTs:now,state:'run',guided:kind==='meditate'&&guidedFor(len),cue:kind==='breathe'?curCue():'bell',note:'',lead:0,si:0,ei:0};confirmKey=null;
+ if(kind==='breathe'&&S.cue==='walter'){S.lead=LEAD;S.si=Math.floor(Math.random()*MEDIA.start.length);S.ei=Math.floor(Math.random()*MEDIA.end.length)}
  if(S.guided){playGuided();if(actx())bell(ac.currentTime+.05)}else{if(S.cue==='walter')loadCues();sched()}
  wake(true);document.body.classList.add('focus');render();loop()}
 function playGuided(){audio=audio||new Audio();audio.preload='auto';audio.src=MEDIA['med'+S.len/60];
@@ -276,12 +294,12 @@ function playGuided(){audio=audio||new Audio();audio.preload='auto';audio.src=ME
  const p=audio.play();if(p&&p.catch)p.catch(()=>{if(S&&S.guided&&S.state==='run'){S.guided=false;S.t0=Date.now();S.note="Walter's audio didn't start, so this is a silent timer.";sched();render()}})}
 function pause(){if(!S||S.state!=='run')return;S.acc=el();S.state='pause';clearSched();if(S.guided&&audio)audio.pause();wake(false);render()}
 function resume(){if(!S||S.state!=='pause')return;unlock();S.t0=Date.now();S.state='run';if(S.guided&&audio){const p=audio.play();if(p&&p.catch)p.catch(()=>{})}else sched();wake(true);render();loop()}
-function finish(full){if(!S||S.state==='done')return;const len=S.len,e=el(),sec=full?len:Math.min(e,len);
+function finish(full){if(!S||S.state==='done')return;const len=S.len,e=Math.max(0,el()-(S.lead||0)),sec=full?len:Math.min(e,len);
  if(!full||e>len+3)clearSched();if(S.guided&&audio)audio.pause();wake(false);cancelAnimationFrame(raf);
  const ok=addLog(S.kind,sec,len,full,S.guided,S.startTs),nb=breathsToday();
  S.state='done';S.logSec=sec;S.msg=!ok?"Under a minute, so it wasn't logged.":S.kind==='breathe'?`${mmss(sec)} logged · ${nb} of ${GOAL} today.`:`${mmss(sec)} logged.`;
  document.body.classList.remove('focus');confirmKey=null;render()}
-function loop(){cancelAnimationFrame(raf);const f=()=>{if(!S||S.state!=='run')return;if(!S.guided&&el()>=S.len){finish(true);return}
+function loop(){cancelAnimationFrame(raf);const f=()=>{if(!S||S.state!=='run')return;if(!S.guided&&over()){finish(true);return}
  if(S.kind==='breathe')drawB();else{drawM();drawBars(performance.now()/1000)}raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f)}
 
 /* ---------- drawing ---------- */
@@ -298,16 +316,17 @@ function ctlHtml(kind){const st=S&&S.kind===kind?S.state:'idle',nt=S&&S.kind===k
   return `<p class="lab">Length</p>${seg('blen',BLENS.map(v=>[v,v/60+' min']),prefs.bLen)}<p class="lab">Sound</p>${seg('cue',cues,c)}<button class="go" data-act="start" style="margin-top:16px">${PLAY}Start</button><p class="note">${CUENOTE[c]} Tap a sound to hear it.</p>`}
  return `<p class="lab">Length</p>${seg('mlen',MLENS.map(v=>[v,v/60+' min']),prefs.mLen)}<button class="go" data-act="start" style="margin-top:16px">${PLAY}Start</button><p class="note">${guidedFor(prefs.mLen)?'Walter guides this one. Headphones help.':"Walter's guided audio isn't in the app yet, so this is a silent timer with a bell at the start and the end."}</p>`}
 let lastB='',lastM='';
-const CUENOTE={bowl:'A soft bowl rings at each change: higher to breathe in, lower to breathe out.',walter:'Walter tells you when to breathe in and out.',bell:'No sound until a bell at the end. Follow the ring and the countdown.'};
+const CUENOTE={bowl:'A soft bowl rings at each change: higher to breathe in, lower to breathe out.',walter:'Walter starts you off and says your first three breaths, then the bowl takes over. He says goodbye at the end.',bell:'No sound until a bell at the end. Follow the ring and the countdown.'};
 function bPhase(e){const p=e%10,inh=p<5,x=inh?p/5:(p-5)/5,ez=.5-.5*Math.cos(Math.PI*x);return{inh,n:5-Math.floor(inh?p:p-5),s:inh?.6+.4*ez:1-.4*ez}}
-function drawB(){const st=S&&S.kind==='breathe'?S.state:'idle',len=st==='idle'?prefs.bLen:S.len,e=st==='idle'?0:Math.min(el(),len);let ph,cd='',sub='',sc=.8;
- if(st==='run'||st==='pause'){const b=bPhase(Math.min(e,len-.001));ph=st==='pause'?'Paused':b.inh?'Inhale':'Exhale';cd=st==='pause'?'':String(b.n);sc=RM.matches?.85:b.s}
+function drawB(){const st=S&&S.kind==='breathe'?S.state:'idle',len=st==='idle'?prefs.bLen:S.len,e=st==='idle'?0:Math.min(el()-(S.lead||0),len);let ph,cd='',sub='',sc=.8;
+ if((st==='run'||st==='pause')&&e<0){ph=st==='pause'?'Paused':'Get ready';cd=st==='pause'?'':String(Math.ceil(-e));sc=.6}
+ else if(st==='run'||st==='pause'){const b=bPhase(Math.min(e,len-.001));ph=st==='pause'?'Paused':b.inh?'Inhale':'Exhale';cd=st==='pause'?'':String(b.n);sc=RM.matches?.85:b.s}
  else if(st==='done'){ph='Done';sub=mmss(S.logSec)}
  else{ph='Ready';sub=len/60+' min'}
  $('#b-ring').style.transform=`scale(${sc.toFixed(4)})`;
  const tx=ph+'|'+cd+'|'+sub;if(tx!==lastB){lastB=tx;$('#b-ph').textContent=ph;const c=$('#b-cd');c.hidden=!cd;c.textContent=cd;const s=$('#b-sub');s.hidden=!sub;s.textContent=sub}
- $('#b-bar').style.width=(st==='done'?100:len?e/len*100:0)+'%';
- $('#b-left').textContent=st==='run'||st==='pause'?`${mmss(len-e)} left`:''}
+ $('#b-bar').style.width=(st==='done'?100:len?Math.max(e,0)/len*100:0)+'%';
+ $('#b-left').textContent=st==='run'||st==='pause'?`${mmss(len-Math.max(e,0))} left`:''}
 function drawM(){const st=S&&S.kind==='meditate'?S.state:'idle',len=st==='idle'?prefs.mLen:S.len,e=st==='idle'?0:Math.min(el(),len),g=S&&S.kind==='meditate'&&S.guided;
  const t=st==='pause'?['Paused','Tap resume when you are ready.']:st==='done'?['Done',`${mmss(S.logSec)} of stillness.`]:g?['Walter is with you','Close your eyes and follow his voice.']:['Take a moment…','Just breathe and let go.'];
  const tx=t.join('|');if(tx!==lastM){lastM=tx;$('#m-t1').textContent=t[0];$('#m-t2').textContent=t[1]}
@@ -348,8 +367,8 @@ document.addEventListener('click',e=>{const tb=e.target.closest('[data-tab]');if
   case 'import':$('#imp').click();break;
   case 'install':if(bip){bip.prompt();bip.userChoice.finally(()=>{bip=null;renderInstall()})}break;}});
 addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(!VIEWS.includes(h))return;if(busy()&&h!==S.kind){location.hash=S.kind;return}if(S&&S.state==='done'&&h!==S.kind)S=null;view=h;render();window.scrollTo(0,0)});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;renderToday();if(S&&S.state==='run'){wake(true);if(!S.guided){if(el()>=S.len){finish(true);return}sched()}loop()}});
-setInterval(()=>{if(S&&S.state==='run'&&!S.guided&&el()>=S.len)finish(true)},1000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;renderToday();if(S&&S.state==='run'){wake(true);if(!S.guided){if(over()){finish(true);return}sched()}loop()}});
+setInterval(()=>{if(S&&S.state==='run'&&!S.guided&&over())finish(true)},1000);
 setInterval(()=>{if(view==='today')renderToday()},60000);
 RM.addEventListener&&RM.addEventListener('change',render);
 
