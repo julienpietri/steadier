@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Steadier</title>
+<title>Stedel Breathe</title>
 <meta name="description" content="Free breathing and meditation timer. A ring grows as you breathe in for 5 seconds and shrinks as you breathe out for 5. No ads, no account.">
 <meta name="theme-color" content="#0e0d11">
 <meta name="mobile-web-app-capable" content="yes">
@@ -60,7 +60,7 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 .note{font-size:14px;font-weight:400;color:var(--mute);margin-top:12px;text-align:center}
 .done{text-align:center;font-size:17px;margin-bottom:12px}
 </style>
-<header class="top"><h1 class="brand"><img src="../logo.png" alt="Steadier" width="1014" height="151"></h1></header>
+<header class="top"><h1 class="brand"><img src="../stedel.svg" alt="Stedel" width="838" height="146"></h1></header>
 
 <section id="v-today">
 <style>
@@ -109,7 +109,7 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 <section class="card inst" id="inst" hidden><h2>Keep it on your home screen</h2><p id="inst-t"></p><button class="go" id="inst-b" data-act="install" hidden>Install Breathe</button></section>
 <section class="card"><h2>This week</h2><div class="wk" id="wk"></div><div class="wsum"><div><span>Breathing sessions</span><b id="w-b">0</b></div><div><span>Meditation</span><b id="w-m">0 min</b></div></div></section>
 <section class="card data"><h2>Your data</h2><p>Your sessions are saved on this device only. Nothing is sent anywhere. To move them to another device, or keep a backup, save a backup file and open it on the other device.</p><div class="row2"><button class="btn" data-act="export">Save backup</button><button class="btn" data-act="import">Load backup</button></div><input type="file" id="imp" accept=".json,application/json" hidden><p class="dnote" id="d-note" role="status"></p></section>
-<section class="about"><p><b>Free.</b> No ads, no subscription, no account.</p><p>Voices are made with AI.</p><p>General wellbeing, not medical advice.</p><p><a href="../">More free Steadier apps</a></p></section>
+<section class="about"><p><b>Free.</b> No ads, no subscription, no account.</p><p>Voices are made with AI.</p><p>General wellbeing, not medical advice.</p><p>Made by Third Hand.</p><p><a href="../">More free Stedel apps</a></p></section>
 </section>
 
 <section id="v-breathe" hidden>
@@ -193,7 +193,7 @@ const guidedFor=len=>!!MEDIA['med'+len/60];
 const anyGuided=()=>MLENS.some(guidedFor);
 
 /* ---------- storage: on this phone only ---------- */
-const KEY='steadier.breathe.log';
+const KEY='steadier.breathe.log'; // old name on purpose: changing it would hide everyone's saved sessions
 function clean(d){if(!d||typeof d.id!=='string'||!['breathe','meditate'].includes(d.kind))return null;const start=+d.start,sec=+d.sec;if(!isFinite(start)||!isFinite(sec))return null;
  return{id:d.id,kind:d.kind,date:typeof d.date==='string'?d.date:ymd(new Date(start)),start,sec,len:+d.len||0,full:!!d.full,guided:!!d.guided}}
 function loadLog(){try{const a=JSON.parse(localStorage.getItem(KEY)||'[]');log=(Array.isArray(a)?a.map(clean).filter(Boolean):[]).sort((a,b)=>b.start-a.start)}catch(e){log=[]}}
@@ -219,7 +219,7 @@ addEventListener('appinstalled',()=>{bip=null;renderInstall()});
 /* ---------- move my data: a backup file the person keeps ---------- */
 const dnote=t=>{$('#d-note').textContent=t};
 function exportData(){const data={app:'steadier-breathe',version:1,exported:new Date().toISOString(),sessions:log.map(({id,kind,date,start,sec,len,full,guided})=>({id,kind,date,start,sec,len,full,guided}))},
-  name=`steadier-breathe-backup-${ymd(new Date())}.json`,blob=new Blob([JSON.stringify(data)],{type:'application/json'}),n=data.sessions.length,msg=`${n} session${n===1?'':'s'}`;
+  name=`stedel-breathe-backup-${ymd(new Date())}.json`,blob=new Blob([JSON.stringify(data)],{type:'application/json'}),n=data.sessions.length,msg=`${n} session${n===1?'':'s'}`;
  try{const f=new File([blob],name,{type:'application/json'});
   if(isIOS&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:'Breathe backup'}).then(()=>dnote(`Backup saved: ${msg}.`)).catch(e=>{if(!e||e.name!=='AbortError')download(blob,name,msg)});return}}catch(e){}
  download(blob,name,msg)}
