@@ -1,6 +1,6 @@
 # Stedel
 
-(Trying out the name Stedel. The repo, web address and saved-data keys still say "steadier" on purpose, so nobody loses their sessions.)
+Live at https://stedel.app. (The repo name and saved-data keys still say "steadier" on purpose, so nobody loses their sessions.)
 
 Small, free apps for breathing, daily habits and training. No ads, no subscription, no account.
 
@@ -9,5 +9,5 @@ Small, free apps for breathing, daily habits and training. No ads, no subscripti
 
 Everything people log is saved on their own phone (localStorage). Nothing is sent anywhere.
 
-Hosted with GitHub Pages. Fonts: Lato (SIL Open Font License, see `fonts/OFL.txt`).
+Hosted with GitHub Pages; the `CNAME` file points the site at stedel.app. Fonts: Lato (SIL Open Font License, see `fonts/OFL.txt`).
 General wellbeing, not medical advice.
