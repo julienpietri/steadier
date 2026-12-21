@@ -1,162 +1,201 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-mode="light" data-funky="true">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Stedel Breathe</title>
-<meta name="description" content="Free breathing and meditation timer. A ring grows as you breathe in for 5 seconds and shrinks as you breathe out for 5. No ads, no account.">
-<meta name="theme-color" content="#0e0d11">
+<meta name="description" content="Free breathing and meditation. A ring grows as you breathe in for 5 seconds and shrinks as you breathe out for 5. No ads, no account.">
+<meta name="theme-color" content="#FFFFFF">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Breathe">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script>
+/* Appearance, set before anything is drawn. One setting shared by the Stedel site and apps:
+   Light + Funky colours on a first visit; Dark or Device (follows the phone) can be chosen later. */
+(function(){var m='light',f=true;try{var s=JSON.parse(localStorage.getItem('stedel.appearance')||'null');if(s){if(['light','dark','system'].indexOf(s.mode)>-1)m=s.mode;if(typeof s.funky==='boolean')f=s.funky}}catch(e){}
+ var d=document.documentElement;d.setAttribute('data-mode',m);d.setAttribute('data-funky',String(f));
+ if(m==='dark'||(m==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))d.classList.add('dark')})();
+</script>
 <style>
-/* VOICE calm and plain: a breathing coach that says little
-   IDEA Walter's circle: the lime ring grows as you breathe in and shrinks as you breathe out
-   PICTURE the ring fills the breathing screen; Walter's soundwave circle over grey waves on the meditation screen
-   COLOUR Julien's palette, dark only: near-black #0e0d11, graphite #28272d, lime #ccff35, blue #5c78ff for focus
-   TYPE Lato Bold for names and numbers, Lato Light for text, Regular for small labels
-   LAYOUT one phone column (max 720px), tabs at the bottom, same family as Gym Week and Morning Dots */
-@font-face{font-family:Lato;font-weight:300;font-display:swap;src:url(../fonts/lato-300.woff2) format("woff2")}
+/* STEDEL Breathe, brand v2.1 (Cool Grey). Lato 400/700. Logic, audio and saved data are unchanged from the earlier version. */
 @font-face{font-family:Lato;font-weight:400;font-display:swap;src:url(../fonts/lato-400.woff2) format("woff2")}
 @font-face{font-family:Lato;font-weight:700;font-display:swap;src:url(../fonts/lato-700.woff2) format("woff2")}
-:root{color-scheme:dark;--bg:#0e0d11;--card:#28272d;--ink:#ffffff;--mute:#a8a8b0;--line:#3d3c44;--soft:#35343b;--lime:#ccff35;--on:#0e0d11;--blue2:#5c78ff}
-:root[data-theme]{color-scheme:dark}
+:root{color-scheme:light;--canvas:#FFFFFF;--surface:#F0F1F5;--ink:#0A0E15;--soft:#4E576A;--divider:#D1D6E0;--muted:#D1D6E0;--edge:#E0E4EB;--dock:#E0E4EB;--inactive:#BFC6D4;--off:#707A8C;
+ --primary:#0A0E15;--onPrimary:#FFFFFF;--activeTab:#0A0E15;--activeIcon:#FFFFFF;--ring:#212631;--accent:#212631;--dot:#212631;--glow:none;--m:20px}
+:root.dark{color-scheme:dark;--canvas:#0A0E15;--surface:#212631;--ink:#FFFFFF;--soft:#BFC6D4;--divider:#373F4E;--muted:#4E576A;--edge:#373F4E;--dock:#373F4E;--inactive:#667085;--off:#667085;
+ --primary:#FFFFFF;--onPrimary:#0A0E15;--activeTab:#FFFFFF;--activeIcon:#0A0E15;--ring:#F0F1F5;--accent:#F0F1F5;--dot:#FFFFFF}
+:root[data-funky="true"]{--primary:linear-gradient(90deg,#FF2164,#FB3DFF 54%,#9B23EA);--onPrimary:#0A0E15;--activeTab:#9B23EA;--activeIcon:#FFFFFF;
+ --ring:linear-gradient(120deg,#FF2164,#FB3DFF 50%,#9B23EA);--accent:#FF2164;--dot:#FF2164;--glow:drop-shadow(0 0 14px #FB3DFF59)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:300 16px/1.5 Lato,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
-h1,h2,h3{margin:0;font-weight:700;line-height:1.1}p{margin:0}
-button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
-:focus-visible{outline:3px solid var(--blue2);outline-offset:2px}
-.wrap{max-width:720px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right)) calc(100px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+body{background:var(--canvas);color:var(--ink);font:400 16px/1.375 Lato,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+h1,h2,h3{margin:0;font-weight:700}p{margin:0}
+button,summary{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button{appearance:none;border:0;background:none;padding:0}
+:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+svg{flex:none}
+.wrap{max-width:480px;margin:0 auto;padding:max(30px,env(safe-area-inset-top)) max(var(--m),env(safe-area-inset-right)) calc(118px + env(safe-area-inset-bottom)) max(var(--m),env(safe-area-inset-left))}
+@media (max-width:359px){:root{--m:16px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* header */
+.top{margin-bottom:22px}
+.brand{line-height:0}.brand img{display:block;height:22px;width:auto}
+:root.dark .brand .lt,:root:not(.dark) .brand .dk{display:none}
+.tag{color:var(--soft);font-size:16px;line-height:22px;margin-top:10px}
+
+/* shared pieces */
+.card{background:var(--surface);border:1px solid var(--edge);border-radius:22px;margin-top:12px;width:100%}
+.go,.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;border-radius:999px;font-weight:700;font-size:16px;line-height:22px;padding:10px 16px}
+.go{background:var(--primary);color:var(--onPrimary)}
+.go>span{display:inline-flex;align-items:center;gap:8px}
+:root[data-funky="true"] .go.solid{background:#FF2164}
+.btn{border:1px solid var(--soft);color:var(--ink);gap:8px;white-space:nowrap}
+.go svg,.btn svg{width:18px;height:18px}
+.pair{display:flex;gap:10px}.pair>*{flex:1}
+.seg{display:flex;gap:0;padding:4px;border-radius:999px;background:var(--surface);border:1px solid var(--edge)}
+.seg button{flex:1;min-height:46px;border-radius:999px;font-weight:400;font-size:15px;color:var(--soft)}
+.seg button[aria-pressed=true]{background:var(--canvas);color:var(--ink);font-weight:700;box-shadow:0 1px 3px #0a0e1524}
+:root.dark .seg button[aria-pressed=true]{background:#373F4E}
+.vh{margin-top:2px}.vh h2{font-size:26px;line-height:32px}.vh p{color:var(--soft);margin-top:4px}
+.track{height:4px;background:var(--divider);border-radius:8px;overflow:hidden;margin:18px 30px 0}.track i{display:block;height:100%;width:0;background:var(--primary);border-radius:8px}
+.left{text-align:center;color:var(--soft);font-size:14px;margin-top:8px;font-variant-numeric:tabular-nums;min-height:20px}
+.ctl{margin-top:14px}.ctl .seg{margin-bottom:14px}
+.info{display:flex;align-items:center;gap:10px;margin-top:12px;padding:12px 16px;border-radius:999px;background:var(--surface);border:1px solid var(--edge);font-weight:700}
+.info svg{width:22px;height:22px;color:var(--soft)}
+.note{font-size:14px;line-height:20px;color:var(--soft);margin-top:10px;text-align:center}
+.done{text-align:center;font-size:17px;font-weight:700;margin-bottom:14px}
+
+/* today */
+.hero{padding:20px 16px 16px}
+.stats{display:flex;align-items:center;gap:22px;margin-bottom:18px}
+.goal{position:relative;width:110px;aspect-ratio:1;flex:none;display:grid;place-items:center;align-content:center;line-height:1.1}
+.goal svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.goal .trk{fill:none;stroke:var(--divider);stroke-width:7}
+.goal .arc{fill:none;stroke:url(#paint);stroke-width:7;stroke-linecap:round;transition:stroke-dasharray .4s}
+.goal b{font-size:38px;line-height:44px;font-variant-numeric:tabular-nums}.goal span{color:var(--soft);font-size:16px}
+.stats h2{font-size:18px;line-height:24px}
+.dots{display:flex;gap:14px;margin-top:12px}.dots i{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--soft)}.dots i.on{background:var(--dot);border-color:transparent}
+.hnote{font-size:14px;line-height:20px;color:var(--soft);margin-top:10px}
+.jump{display:flex;align-items:center;gap:16px;padding:16px;min-height:84px;text-align:left}
+.jump i{width:48px;height:48px;border-radius:50%;background:var(--divider);display:grid;place-items:center;color:var(--ink)}
+.jump i svg{width:24px;height:24px}.jump i.r svg{color:#FF2164}:root:not([data-funky="true"]) .jump i.r svg{color:var(--ink)}
+.jump b{display:block;font-size:18px;line-height:24px}.jump small{display:block;color:var(--soft);font-size:15px;margin-top:2px}
+.jump>svg{margin-left:auto;color:var(--soft);width:22px;height:22px}
+.rows{overflow:hidden;border-radius:19px}
+.rows>:not([hidden])~:not([hidden]){border-top:1px solid var(--divider)}
+summary{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 14px;list-style:none;font-weight:700}
+summary::-webkit-details-marker{display:none}
+summary svg{width:22px;height:22px;color:var(--soft)}summary svg:last-child{margin-left:auto;transition:transform .18s}
+details[open] summary svg:last-child{transform:rotate(180deg)}
+.more{padding:2px 16px 16px;font-size:15px;color:var(--soft)}
+.more .go{margin-top:12px}.more .pair{margin-top:12px}.more .btn{min-height:46px}
+.dnote{color:var(--ink);min-height:20px;margin-top:10px}
+.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;color:var(--ink)}
+.wk div{display:grid;justify-items:center;gap:8px;font-size:13px}
+.wk b{font-weight:400;color:var(--soft)}.wk .t b{color:var(--ink);font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+.dd{display:grid;gap:7px}.dd i{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--soft)}.dd i.on{background:var(--dot);border-color:transparent}
+.wk small{font-size:12px;min-height:16px;color:var(--soft)}
+.wsum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px;padding-top:14px;border-top:1px solid var(--divider)}
+.wsum b{display:block;font-size:30px;line-height:36px;color:var(--ink);font-variant-numeric:tabular-nums}.wsum span{font-size:14px}
+.setrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:8px 10px 8px 14px;min-height:52px;font-weight:700}
+.setrow>span{display:flex;align-items:center;gap:10px;margin-right:auto}.setrow>span svg{width:22px;height:22px;color:var(--soft)}
+.setrow .seg{padding:3px;flex:1 1 220px;background:var(--edge)}.setrow .seg button{min-height:36px;font-size:14px}
+:root.dark .setrow .seg{background:var(--canvas)}
+.stedel-switch{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 14px;text-align:left;font-weight:700}
+.stedel-switch svg{width:22px;height:22px;color:var(--soft)}
+.stedel-switch i{display:flex;align-items:center;flex:0 0 46px;height:26px;margin-left:auto;border-radius:20px;background:var(--off);padding:3px}
+.stedel-switch i::after{content:"";background:#fff;width:20px;height:20px;border-radius:50%}
+.stedel-switch[aria-checked=true] i{background:#9B23EA;justify-content:flex-end}
+.about{margin:24px 4px 0;color:var(--soft);font-size:14px;line-height:20px;display:grid;gap:4px}.about b{color:var(--ink)}.about a{color:var(--ink);font-weight:700;text-underline-offset:3px}
+
+/* breathing */
+.stage{position:relative;width:min(100%,310px);aspect-ratio:1;margin:12px auto 0;display:grid;place-items:center}
+.orbw{position:absolute;inset:0;transform:scale(.8);will-change:transform;filter:var(--glow)}
+.orb{width:100%;height:100%;border-radius:50%;background:var(--ring);
+ -webkit-mask:radial-gradient(farthest-side,#0000 calc(100% - 5.5px),#000 calc(100% - 5px));mask:radial-gradient(farthest-side,#0000 calc(100% - 5.5px),#000 calc(100% - 5px))}
+.rtx{position:relative;text-align:center;display:grid;gap:2px}
+.ph{font-size:34px;line-height:40px;font-weight:700}
+.cd{font-size:clamp(48px,14vw,64px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.sub{font-size:20px;color:var(--soft)}
+
+/* meditation */
+.mst{display:grid;place-items:center;margin-top:20px}
+.face{width:min(185px,52vw);aspect-ratio:1;border-radius:50%;border:1px solid var(--divider);display:grid;place-items:center}
+.bars{display:flex;align-items:center;justify-content:center;gap:3px;height:46%;width:70%}
+.bars i{flex:1;max-width:3px;height:100%;border-radius:2px;background:var(--accent);transform:scaleY(.2);will-change:transform}
+.mtx{text-align:center;margin-top:18px}.mtx b{display:block;font-size:20px;line-height:26px}.mtx span{color:var(--soft);display:block;margin-top:6px}
+
+/* dock */
+.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:max(20px,env(safe-area-inset-bottom));z-index:20;width:calc(min(100%,480px) - 2*var(--m));height:68px;border-radius:31px;background:var(--surface);border:1px solid var(--dock);display:flex;padding:0 6px;box-shadow:0 0 0 8px var(--canvas)}
+.tabs button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;line-height:16px;color:var(--soft)}
+.tabs button i{display:grid;place-items:center;width:48px;height:30px;border-radius:22px}.tabs button svg{width:24px;height:24px}
+.tabs button[aria-current=page]{color:var(--ink);font-weight:700}.tabs button[aria-current=page] i{background:var(--activeTab);color:var(--activeIcon)}
+body.focus .tabs{display:none}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="paint" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF2164"/><stop offset=".5" stop-color="#FB3DFF"/><stop offset="1" stop-color="#9B23EA"/></linearGradient></defs></svg>
 <div class="wrap">
 
-<style>
-.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:max(18px,env(safe-area-inset-top))}
-.brand{margin:0;line-height:0}.brand img{display:block;height:clamp(24px,7vw,30px);width:auto}
-.pill{font-size:13px;font-weight:400;color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:3px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%}
-.pill.err{color:var(--blue2);border-color:currentColor}
-.card{background:var(--card);border-radius:22px;padding:16px;margin-top:12px}.card h2{font-size:20px}
-.go,.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:58px;border-radius:18px;font-weight:700;font-size:18px}
-.go{border:0;background:var(--lime);color:var(--on)}.btn{border:1px solid var(--line);background:var(--card);color:var(--ink)}
-.go svg,.btn svg{width:18px;height:18px;flex:none}
-.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.lab{font-size:14px;font-weight:400;color:var(--mute);margin:14px 0 6px}
-.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.seg button{min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:15px}
-.seg button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--on)}
-.vh{margin-top:22px}.vh h2{font-size:28px}.vh p{color:var(--mute);margin-top:4px}
-.bar{height:6px;background:var(--soft);border-radius:9px;overflow:hidden;max-width:380px;margin:14px auto 0}.bar i{display:block;height:100%;width:0;background:var(--lime);border-radius:9px}
-.left{text-align:center;color:var(--mute);font-size:15px;font-weight:400;margin-top:8px;font-variant-numeric:tabular-nums;min-height:22px}
-.ctl{max-width:460px;margin:10px auto 0}
-.note{font-size:14px;font-weight:400;color:var(--mute);margin-top:12px;text-align:center}
-.done{text-align:center;font-size:17px;margin-bottom:12px}
-</style>
-<header class="top"><h1 class="brand"><img src="../stedel.svg" alt="Stedel" width="838" height="146"></h1></header>
+<header class="top">
+ <h1 class="brand"><img class="lt" src="header-light.svg" alt="Stedel Breathe" width="198" height="22"><img class="dk" src="header-dark.svg" alt="Stedel Breathe" width="198" height="22"></h1>
+ <p class="tag">Breathe. Meditate. Feel better.</p>
+</header>
 
 <section id="v-today">
-<style>
-.tag{color:var(--mute);font-size:17px;margin-top:4px}
-.hero{background:var(--card);border-radius:22px;padding:18px;margin-top:16px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px 20px;align-items:center}
-.hn{display:flex;align-items:baseline;gap:2px}
-.hn b{font-size:clamp(64px,19vw,96px);line-height:.85;color:var(--lime);font-variant-numeric:tabular-nums}
-.hn span{font-size:28px;font-weight:700;color:var(--mute)}
-.hl{font-size:17px;font-weight:700}
-.d3{display:flex;gap:8px;margin:10px 0 8px}.d3 i{width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--line)}.d3 i.on{background:var(--lime);box-shadow:none}
-.hnote{font-size:14px;font-weight:400;color:var(--mute)}
-.hero .go{grid-column:1/-1}
-.hero.ok{background:var(--lime);color:var(--on)}.hero.ok .hn b,.hero.ok .hn span{color:var(--on)}.hero.ok .d3 i.on{background:var(--on)}.hero.ok .hnote{color:#38450f}.hero.ok .go{background:var(--on);color:var(--lime)}
-.mcs{display:grid;gap:10px;margin-top:12px}
-.mc{display:grid;grid-template-columns:72px minmax(0,1fr) 18px;align-items:center;gap:16px;width:100%;text-align:left;background:var(--card);border:0;border-radius:22px;padding:18px 16px;color:var(--ink)}
-.mc .ic{height:62px;display:grid;place-items:center;border-right:1px solid var(--line);padding-right:14px}.mc .ic svg{width:48px;height:48px}
-.mc b{display:block;font-size:22px;color:var(--ink)}.mc .tx>span{display:block;color:var(--mute);font-size:15px;font-weight:400;margin-top:3px}
-.mc .chev{width:18px;height:18px;color:var(--mute)}
-.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:14px;text-align:center}
-.wk div{display:grid;justify-items:center;gap:6px;font-size:13px;font-weight:400;color:var(--mute)}
-.wk b{font-weight:700}.wk .t b{color:var(--ink);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
-.dd{display:grid;gap:4px}.dd i{width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--line)}.dd i.on{background:var(--lime);box-shadow:none}
-.wk small{font-size:12px;color:var(--ink);min-height:18px}
-.wsum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
-.wsum div{background:var(--bg);border-radius:14px;padding:10px 12px}.wsum span{display:block;font-size:13px;font-weight:400;color:var(--mute)}.wsum b{font-size:26px;font-variant-numeric:tabular-nums}
-.rec{list-style:none;margin:8px 0 0;padding:0}
-.rec li{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
-.rec .k{width:12px;height:12px;border-radius:50%;flex:none}.rec .k.b{background:var(--lime)}.rec .k.m{background:var(--mute)}
-.rec .t{flex:1}.rec .t span{display:block;font-size:13px;font-weight:400;color:var(--mute)}
-.rm{background:none;border:0;color:var(--mute);font-size:14px;font-weight:400;min-height:44px;padding:0 4px;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
-.empty{color:var(--mute);margin-top:8px;font-size:15px}
-.inst p{color:var(--mute);font-weight:400;margin-top:6px}.inst .go{margin-top:12px}
-.data p{color:var(--mute);font-weight:400;margin-top:6px}.data .row2{margin-top:12px}.data .btn{min-height:50px;font-size:16px}.data .dnote{color:var(--ink);min-height:22px;margin-top:10px}
-.about{margin:24px 4px 0;color:var(--mute);font-size:14px;font-weight:400;display:grid;gap:4px}.about b{color:var(--ink)}.about a{color:var(--ink);text-underline-offset:3px}
-</style>
-<p class="tag">Breathe. Meditate. Feel better.</p>
-<div class="hero" id="hero">
- <p class="hn" aria-label="Breathing sessions today"><b id="t-n">0</b><span>/3</span></p>
- <div><p class="hl">Breathing today</p><div class="d3" id="t-dots"></div><p class="hnote" id="t-note">The popular 365 method: 3 times a day, 5 minutes each.</p></div>
+<div class="card hero" id="hero">
+ <div class="stats">
+  <div class="goal" role="img" id="t-goal" aria-label="0 of 3 breathing sessions today"><svg viewBox="0 0 110 110" aria-hidden="true"><circle class="trk" cx="55" cy="55" r="51"/><circle class="arc" id="t-arc" cx="55" cy="55" r="51" pathLength="100" stroke-dasharray="0 100"/></svg><b id="t-n" aria-hidden="true">0</b><span aria-hidden="true">/ 3</span></div>
+  <div><h2>Breathing today</h2><div class="dots" id="t-dots" aria-hidden="true"></div><p class="hnote" id="t-note"></p></div>
+ </div>
  <button class="go" data-act="quick" id="t-go"></button>
 </div>
-<div class="mcs">
- <button class="mc" data-tab="meditate"><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="10" r="6.5" fill="#a8a8b0"/><path d="M14.5 33c0-8 4.3-14 9.5-14s9.5 6 9.5 14z" fill="#a8a8b0"/><ellipse cx="24" cy="36.5" rx="18" ry="5.5" fill="#a8a8b0"/></svg></span><span class="tx"><b>Meditation</b><span id="t-mtxt">Silent timer for now: 5, 10 or 15 minutes.</span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
- <button class="mc" data-tab="breathe"><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="17" fill="none" stroke="#ccff35" stroke-width="5.5"/></svg></span><span class="tx"><b>Breathing</b><span>5 seconds in, 5 seconds out.</span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<button class="card jump" data-tab="meditate"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M3 10v4M7 7v10M12 3v18M17 7v10M21 10v4" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></i><span><b>Meditation</b><small id="t-mtxt">Guided by Walter</small></span><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9.25 6.5 14.75 12l-5.5 5.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<button class="card jump" data-tab="breathe"><i class="r" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="2"/></svg></i><span><b>Breathing</b><small>5s in · 5s out</small></span><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9.25 6.5 14.75 12l-5.5 5.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+
+<div class="card rows">
+ <details id="inst" hidden><summary><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8.8 2h6.4a3.3 3.3 0 0 1 3.3 3.3v13.4a3.3 3.3 0 0 1-3.3 3.3H8.8a3.3 3.3 0 0 1-3.3-3.3V5.3A3.3 3.3 0 0 1 8.8 2ZM10.5 18.4h3" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>Keep it on your home screen<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6.5 9.25 5.5 5.5 5.5-5.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+  <div class="more"><p id="inst-t"></p><button class="go" id="inst-b" data-act="install" hidden><span>Install Breathe</span></button></div></details>
+ <details><summary><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 4.5h10a4 4 0 0 1 4 4V17a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V8.5a4 4 0 0 1 4-4ZM7.5 2.5v4M16.5 2.5v4M3 10h18" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>This week<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6.5 9.25 5.5 5.5 5.5-5.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+  <div class="more"><div class="wk" id="wk"></div><div class="wsum"><div><b id="w-b">0</b><span>Breathing sessions</span></div><div><b id="w-m">0 min</b><span>Meditation</span></div></div></div></details>
+ <details><summary><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3.3 7.1l7.95-4a1.7 1.7 0 0 1 1.5 0l7.95 4c.65.33.65.97 0 1.3l-7.95 4a1.7 1.7 0 0 1-1.5 0L3.3 8.4c-.65-.33-.65-.97 0-1.3ZM2.9 12.25l8.35 4.2a1.7 1.7 0 0 0 1.5 0l8.35-4.2M2.9 16.35l8.35 4.2a1.7 1.7 0 0 0 1.5 0l8.35-4.2" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>Your data<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6.5 9.25 5.5 5.5 5.5-5.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+  <div class="more"><p>Your sessions are saved on this device only. Nothing is sent anywhere. To move them to another device, or keep a backup, save a backup file and open it on the other device.</p><div class="pair"><button class="btn" data-act="export">Save backup</button><button class="btn" data-act="import">Load backup</button></div><input type="file" id="imp" accept=".json,application/json" hidden><p class="dnote" id="d-note" role="status"></p></div></details>
+ <div class="setrow"><span><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18V3Z" fill="currentColor"/><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.75"/></svg>Appearance</span><div class="seg" id="ap-mode" role="group" aria-label="Appearance"><button data-act="mode" data-v="light">Light</button><button data-act="mode" data-v="dark">Dark</button><button data-act="mode" data-v="system">Device</button></div></div>
+ <button type="button" class="stedel-switch" role="switch" aria-checked="true" id="ap-funky" data-act="funky"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M10.5 7.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM18.5 16.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM3 7.5h2.5M10.5 7.5H21M3 16.5h10.5M18.5 16.5H21" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>Funky colours<i aria-hidden="true"></i></button>
 </div>
-<section class="card inst" id="inst" hidden><h2>Keep it on your home screen</h2><p id="inst-t"></p><button class="go" id="inst-b" data-act="install" hidden>Install Breathe</button></section>
-<section class="card"><h2>This week</h2><div class="wk" id="wk"></div><div class="wsum"><div><span>Breathing sessions</span><b id="w-b">0</b></div><div><span>Meditation</span><b id="w-m">0 min</b></div></div></section>
-<section class="card data"><h2>Your data</h2><p>Your sessions are saved on this device only. Nothing is sent anywhere. To move them to another device, or keep a backup, save a backup file and open it on the other device.</p><div class="row2"><button class="btn" data-act="export">Save backup</button><button class="btn" data-act="import">Load backup</button></div><input type="file" id="imp" accept=".json,application/json" hidden><p class="dnote" id="d-note" role="status"></p></section>
-<section class="about"><p><b>Free.</b> No ads, no subscription, no account.</p><p>Voices are made with AI.</p><p>General wellbeing, not medical advice.</p><p>Made by Third Hand.</p><p><a href="../">More free Stedel apps</a></p></section>
+<section class="about"><p><b>Free.</b> No ads, no subscription, no account.</p><p>General wellbeing, not medical advice.</p><p>Made by Third Hand.</p><p><a href="../#faq">Questions? Read the FAQ</a></p><p><a href="../">More free Stedel apps</a></p></section>
 </section>
 
 <section id="v-breathe" hidden>
-<style>
-.stage{position:relative;width:min(100%,380px);aspect-ratio:1;margin:10px auto 0;display:grid;place-items:center}
-.guide{position:absolute;inset:3%;border-radius:50%;border:1px dashed var(--soft)}
-.ring{position:absolute;inset:3%;border-radius:50%;border:clamp(12px,3.8vw,18px) solid var(--lime);box-shadow:0 0 42px rgba(204,255,53,.42),inset 0 0 30px rgba(204,255,53,.2);transform:scale(.8);will-change:transform}
-.rtx{position:relative;text-align:center;display:grid;gap:2px}
-.ph{font-size:clamp(26px,7.4vw,36px);font-weight:700}
-.cd{font-size:clamp(54px,16vw,84px);font-weight:700;line-height:1;color:var(--lime);font-variant-numeric:tabular-nums}
-.sub{font-size:15px;font-weight:400;color:var(--mute)}
-</style>
 <div class="vh"><h2>Breathing</h2><p>5 seconds in, 5 seconds out</p></div>
-<div class="stage"><div class="guide"></div><div class="ring" id="b-ring"></div><div class="rtx" aria-live="off"><p class="ph" id="b-ph">Ready</p><p class="cd" id="b-cd" hidden>5</p><p class="sub" id="b-sub">5 min</p></div></div>
-<div class="bar"><i id="b-bar"></i></div>
+<div class="stage"><div class="orbw" id="b-ring"><div class="orb"></div></div><div class="rtx" aria-live="off"><p class="ph" id="b-ph">Ready</p><p class="cd" id="b-cd" hidden>5</p><p class="sub" id="b-sub">5 min</p></div></div>
+<div class="track"><i id="b-bar"></i></div>
 <p class="left" id="b-left"></p>
 <div class="ctl" id="b-ctl"></div>
 </section>
 
 <section id="v-meditate" hidden>
-<style>
-.mst{position:relative;height:clamp(270px,72vw,350px);margin:8px -16px 0;overflow:hidden;display:grid;place-items:center}
-.waves{position:absolute;left:0;right:0;bottom:0;width:100%;height:72%;-webkit-mask-image:linear-gradient(#000 50%,transparent);mask-image:linear-gradient(#000 50%,transparent)}
-.face{position:relative;width:clamp(150px,44vw,196px);aspect-ratio:1;border-radius:50%;background:#1c1b21;border:2px solid var(--soft);box-shadow:0 0 0 12px rgba(255,255,255,.025),0 0 70px rgba(204,255,53,.07);display:grid;place-items:center}
-.bars{display:flex;align-items:center;justify-content:center;gap:clamp(3px,1vw,5px);height:46%;width:70%}
-.bars i{flex:1;max-width:6px;height:100%;border-radius:4px;background:var(--lime);transform:scaleY(.2);will-change:transform}
-.mtx{text-align:center;margin-top:6px}.mtx b{display:block;font-size:22px}.mtx span{color:var(--mute)}
-</style>
-<div class="vh"><h2>Meditation</h2><p id="m-mode">Silent timer</p></div>
-<div class="mst"><svg class="waves" viewBox="0 0 400 200" preserveAspectRatio="none" aria-hidden="true"><path d="M0 80C80 30 150 50 220 88S340 128 400 62V200H0Z" fill="#16151a"/><path d="M0 125C70 95 140 104 210 130S330 156 400 114V200H0Z" fill="#1b1a20"/><path d="M0 162C90 142 170 147 240 165S350 182 400 156V200H0Z" fill="#222127"/></svg><div class="face"><div class="bars" id="bars" aria-hidden="true"></div></div></div>
+<div class="vh"><h2>Meditation</h2><p id="m-mode">Guided by Walter</p></div>
+<div class="mst"><div class="face"><div class="bars" id="bars" aria-hidden="true"></div></div></div>
 <div class="mtx"><b id="m-t1">Take a moment…</b><span id="m-t2">Just breathe and let go.</span></div>
-<div class="bar"><i id="m-bar"></i></div>
+<div class="track"><i id="m-bar"></i></div>
 <p class="left" id="m-left"></p>
 <div class="ctl" id="m-ctl"></div>
 </section>
 
 </div>
 
-<style>
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card);border-top:1px solid var(--line);padding:0 0 env(safe-area-inset-bottom)}
-.tabs div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:720px;margin:0 auto}
-.tabs button{min-height:62px;border:0;background:none;font-weight:700;font-size:15px;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}
-.tabs button::after{content:"";width:26px;height:3px;border-radius:3px;background:transparent}
-.tabs button[aria-current=page]{color:var(--ink)}.tabs button[aria-current=page]::after{background:var(--ink)}
-body.focus .tabs{display:none}
-</style>
-<nav class="tabs" aria-label="Sections"><div><button data-tab="today">Today</button><button data-tab="breathe">Breathe</button><button data-tab="meditate">Meditate</button></div></nav>
+<nav class="tabs" aria-label="Sections">
+ <button data-tab="today"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M7 4.5h10a4 4 0 0 1 4 4V17a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V8.5a4 4 0 0 1 4-4ZM7.5 2.5v4M16.5 2.5v4M3 10h18" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="15.5" r="1.65" fill="currentColor"/></svg></i>Today</button>
+ <button data-tab="breathe"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.25" stroke="currentColor" stroke-width="1.75"/></svg></i>Breathe</button>
+ <button data-tab="meditate"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M3 10v4M7 7v10M12 3v18M17 7v10M21 10v4" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></i>Meditate</button>
+</nav>
 
 <script>
 {
@@ -165,10 +204,30 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const mmss=t=>{t=Math.max(0,Math.round(t));return `${Math.floor(t/60)}:${pad(t%60)}`};
-const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const RM=matchMedia('(prefers-reduced-motion: reduce)');
 
-/* Walter's audio (temporary voice for now; same file names when Walter's real voice comes in). */
+/* ---------- appearance: one setting shared with the Stedel site and the other apps ---------- */
+const AP_KEY='stedel.appearance',DARKQ=matchMedia('(prefers-color-scheme: dark)'),root=document.documentElement;
+let ap={mode:'light',funky:true};
+try{const s=JSON.parse(localStorage.getItem(AP_KEY)||'null');if(s){if(['light','dark','system'].includes(s.mode))ap.mode=s.mode;if(typeof s.funky==='boolean')ap.funky=s.funky}}catch(e){}
+function applyAp(){const dark=ap.mode==='dark'||(ap.mode==='system'&&DARKQ.matches);
+ root.dataset.mode=ap.mode;root.dataset.funky=String(ap.funky);root.classList.toggle('dark',dark);
+ $('meta[name=theme-color]').content=dark?'#0A0E15':'#FFFFFF';
+ document.querySelectorAll('#ap-mode button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===ap.mode)));
+ $('#ap-funky').setAttribute('aria-checked',String(ap.funky));
+ const g=ap.funky?['#FF2164','#FB3DFF','#9B23EA']:Array(3).fill(dark?'#F0F1F5':'#212631');
+ document.querySelectorAll('#paint stop').forEach((s,i)=>s.setAttribute('stop-color',g[i]));
+ safeLabels()}
+function saveAp(){try{localStorage.setItem(AP_KEY,JSON.stringify(ap))}catch(e){}applyAp()}
+addEventListener('storage',e=>{if(e.key===AP_KEY||e.key===null){try{const s=JSON.parse(e.newValue||'null');if(s){ap.mode=s.mode||ap.mode;if(typeof s.funky==='boolean')ap.funky=s.funky}}catch(x){}applyAp()}});
+DARKQ.addEventListener&&DARKQ.addEventListener('change',()=>{if(ap.mode==='system')applyAp()});
+/* Dark text stays readable on the colour blend only in its middle 60%; a longer label gets solid pink instead. */
+function safeLabels(){document.querySelectorAll('.go').forEach(b=>{const l=b.querySelector(':scope>span');b.classList.remove('solid');if(!l||!ap.funky)return;
+ const a=b.getBoundingClientRect(),c=l.getBoundingClientRect();if(!a.width)return;b.classList.toggle('solid',c.left<a.left+.2*a.width||c.right>a.right-.2*a.width)})}
+addEventListener('resize',safeLabels);
+
+/* Walter's audio (same file names when a new voice comes in). */
 const A=n=>'audio/'+n+'.mp3';
 const MEDIA={med5:A('med-5'),med10:A('med-10'),med15:A('med-15'),
  cueIn:[A('cue-in-1'),A('cue-in-2'),A('cue-in-3')],cueOut:[A('cue-out-1'),A('cue-out-2'),A('cue-out-3')],
@@ -210,9 +269,10 @@ const isMacSafari=!isIOS&&/Macintosh/.test(navigator.userAgent)&&/Safari/.test(n
 let bip=null;
 function renderInstall(){const c=$('#inst');if(standalone()){c.hidden=true;return}
  if(bip){c.hidden=false;$('#inst-t').textContent='It opens full screen, works offline and keeps your sessions on this device.';$('#inst-b').hidden=false}
- else if(isIOS){c.hidden=false;$('#inst-t').textContent='In Safari, tap Share (the square with an arrow; on newer iPhones it can be inside the ••• menu), then "Add to Home Screen". It then opens full screen like an app.';$('#inst-b').hidden=true}
+ else if(isIOS){c.hidden=false;$('#inst-t').textContent='In Safari, tap Share (the square with an arrow; on newer iPhones it can be inside the ••• menu), then "Add to Home Screen". It then opens full screen like an app, and your sessions are kept safely on the phone.';$('#inst-b').hidden=true}
  else if(isMacSafari){c.hidden=false;$('#inst-t').textContent='In Safari, choose File, then "Add to Dock". It then opens in its own window like an app.';$('#inst-b').hidden=true}
- else c.hidden=true}
+ else c.hidden=true;
+ safeLabels()}
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;renderInstall()});
 addEventListener('appinstalled',()=>{bip=null;renderInstall()});
 
@@ -237,19 +297,19 @@ $('#imp').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0
 /* ---------- today ---------- */
 const dayList=d=>{const k=ymd(d);return log.filter(s=>s.date===k)};
 const breathsToday=()=>dayList(new Date()).filter(s=>s.kind==='breathe').length;
-function when(t){const d=new Date(t),hm=`${pad(d.getHours())}:${pad(d.getMinutes())}`,k=ymd(d),n=new Date(),y=new Date(n.getFullYear(),n.getMonth(),n.getDate()-1);
- return k===ymd(n)?'Today '+hm:k===ymd(y)?'Yesterday '+hm:`${DOW[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]} · ${hm}`}
 function renderToday(){const nb=breathsToday();
  $('#t-n').textContent=nb;
+ $('#t-goal').setAttribute('aria-label',`${nb} of ${GOAL} breathing sessions today`);
+ const arc=$('#t-arc');arc.setAttribute('stroke-dasharray',`${Math.min(nb,GOAL)/GOAL*100} 100`);arc.style.visibility=nb?'visible':'hidden';
  $('#t-dots').innerHTML=Array.from({length:GOAL},(_,i)=>`<i class="${i<nb?'on':''}"></i>`).join('');
- $('#hero').classList.toggle('ok',nb>=GOAL);
  $('#t-note').textContent=nb>=GOAL?`All ${GOAL} done today.`:'The popular 365 method: 3 times a day, 5 minutes each.';
- $('#t-go').innerHTML=`${PLAY}Start breathing · ${prefs.bLen/60} min`;
- $('#t-mtxt').textContent=anyGuided()?'Guided by Walter: 5, 10 or 15 minutes.':'Silent timer for now: 5, 10 or 15 minutes.';
+ $('#t-go').innerHTML=`<span>${PLAY}Start breathing · ${prefs.bLen/60} min</span>`;
+ $('#t-mtxt').textContent=anyGuided()?'Guided by Walter':'Silent timer for now';
  const now=new Date(),mon=new Date(now.getFullYear(),now.getMonth(),now.getDate()-((now.getDay()+6)%7));let wb=0,wm=0;
  $('#wk').innerHTML=Array.from({length:7},(_,i)=>{const d=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+i),L=dayList(d),b=L.filter(s=>s.kind==='breathe').length,m=Math.round(L.filter(s=>s.kind==='meditate').reduce((t,s)=>t+s.sec,0)/60);wb+=b;wm+=m;
   return `<div class="${ymd(d)===ymd(now)?'t':''}" aria-label="${DOW[d.getDay()]}: ${b} breathing, ${m} min meditation"><b>${'MTWTFSS'[i]}</b><span class="dd">${[0,1,2].map(j=>`<i class="${j<b?'on':''}"></i>`).join('')}</span><small>${m?m+'m':''}</small></div>`}).join('');
- $('#w-b').textContent=wb;$('#w-m').textContent=wm+' min'}
+ $('#w-b').textContent=wb;$('#w-m').textContent=wm+' min';
+ safeLabels()}
 
 /* ---------- sound ---------- */
 function actx(){try{if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;ac=new C();master=ac.createGain();master.gain.value=.9;master.connect(ac.destination)}if(ac.state==='suspended')ac.resume().catch(()=>{})}catch(e){return null}return ac}
@@ -267,9 +327,6 @@ function loadCues(){if(cueBuf)return Promise.resolve(cueBuf);if(!hasCues()||!act
 function clip(buf,at){const s=ac.createBufferSource();s.buffer=buf;s.connect(master);s.start(Math.max(at,ac.currentTime));nodes.push(s)}
 // Walter says the first three breaths (in and out), then the bowl takes over.
 function cue(at,k){const inh=k%2===0,n=Math.floor(k/2),L=cueBuf&&(inh?cueBuf.in:cueBuf.out);if(S&&S.cue==='walter'&&L&&n<3){clip(L[n%L.length],at);return}bowl(at,inh)}
-function preview(v){if(busy()||!actx())return;clearSched();const t=ac.currentTime+.05;
- if(v==='bowl'){bowl(t,true);bowl(t+2.5,false)}else if(v==='bell')bell(t);
- else if(v==='walter')loadCues().then(b=>{if(!b||busy())return;clearSched();const t2=ac.currentTime+.05;clip(b.in[0],t2);clip(b.out[0],t2+2.5)})}
 function sched(){clearSched();if(!S||S.state!=='run'||S.guided||!actx())return;const lead=S.lead||0,b=el()-lead,t=ac.currentTime+.06,len=S.len,at=x=>t+x-b;
  if(S.kind==='breathe'){const w=S.cue==='walter'&&cueBuf;
   if(w&&b<-lead+1.5)clip(cueBuf.start[S.si%cueBuf.start.length],at(-lead+.4));
@@ -302,19 +359,20 @@ function loop(){cancelAnimationFrame(raf);const f=()=>{if(!S||S.state!=='run')re
  if(S.kind==='breathe')drawB();else{drawM();drawBars(performance.now()/1000)}raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f)}
 
 /* ---------- drawing ---------- */
-const PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg>',
+const PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 5.15c0-1.5 1.15-2.15 2.5-1.35l11 6.85c1.1.7 1.1 2 0 2.7l-11 6.85c-1.35.8-2.5.15-2.5-1.35Z" fill="currentColor"/></svg>',
  PAUSE='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="4" width="4.5" height="16" rx="1.5" fill="currentColor"/><rect x="14" y="4" width="4.5" height="16" rx="1.5" fill="currentColor"/></svg>',
- STOP='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="3" fill="currentColor"/></svg>';
-const seg=(act,opts,cur)=>`<div class="seg" style="grid-template-columns:repeat(${opts.length},minmax(0,1fr))">${opts.map(([v,l])=>`<button data-act="${act}" data-v="${v}" aria-pressed="${String(cur)===String(v)}">${l}</button>`).join('')}</div>`;
+ STOP='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="3" fill="currentColor"/></svg>',
+ SOUND='<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 10c0-.8.6-1.5 1.5-1.5H7l4.8-4.15c.55-.45 1.2-.25 1.2.55v14.2c0 .8-.65 1-1.2.55L7 15.5H4.5C3.6 15.5 3 14.8 3 14ZM16.6 8.45c2 1.85 2 5.25 0 7.1M19.35 5.7c3.5 3.6 3.5 9 0 12.6" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const seg=(act,opts,cur,label)=>`<div class="seg" role="group" aria-label="${label}">${opts.map(([v,l])=>`<button data-act="${act}" data-v="${v}" aria-pressed="${String(cur)===String(v)}">${l}</button>`).join('')}</div>`;
 const endBtn=()=>`<button class="btn" data-act="end">${STOP}${confirmKey==='end'?'Tap again':'End'}</button>`;
 function ctlHtml(kind){const st=S&&S.kind===kind?S.state:'idle',nt=S&&S.kind===kind&&S.note?`<p class="note">${esc(S.note)}</p>`:'';
- if(st==='run')return `<div class="row2"><button class="btn" data-act="pause">${PAUSE}Pause</button>${endBtn()}</div>${nt}`;
- if(st==='pause')return `<div class="row2"><button class="go" data-act="resume">${PLAY}Resume</button>${endBtn()}</div>${nt}`;
- if(st==='done')return `<p class="done">${esc(S.msg)}</p><div class="row2"><button class="go" data-act="again">${PLAY}Again</button><button class="btn" data-tab="today">Today</button></div>`;
- if(kind==='breathe')return `<p class="lab">Length</p>${seg('blen',BLENS.map(v=>[v,v/60+' min']),prefs.bLen)}<button class="go" data-act="start" style="margin-top:16px">${PLAY}Start</button><p class="note">${hasCues()?'Walter starts you off and says your first three breaths. Then a soft bowl keeps the pace, and he says goodbye at the end.':CUENOTE.bowl}</p>`;
- return `<p class="lab">Length</p>${seg('mlen',MLENS.map(v=>[v,v/60+' min']),prefs.mLen)}<button class="go" data-act="start" style="margin-top:16px">${PLAY}Start</button><p class="note">${guidedFor(prefs.mLen)?'Walter guides this one. Headphones help.':"Walter's guided audio isn't in the app yet, so this is a silent timer with a bell at the start and the end."}</p>`}
+ if(st==='run')return `<div class="pair"><button class="btn" data-act="pause">${PAUSE}Pause</button>${endBtn()}</div>${nt}`;
+ if(st==='pause')return `<div class="pair"><button class="go" data-act="resume"><span>${PLAY}Resume</span></button>${endBtn()}</div>${nt}`;
+ if(st==='done')return `<p class="done">${esc(S.msg)}</p><div class="pair"><button class="go" data-act="again"><span>${PLAY}Again</span></button><button class="btn" data-tab="today">Today</button></div>`;
+ if(kind==='breathe')return `${seg('blen',BLENS.map(v=>[v,v/60+' min']),prefs.bLen,'Length')}<button class="go" data-act="start"><span>${PLAY}Start</span></button><div class="info">${SOUND}<span>${hasCues()?'Walter &amp; singing bowl':'Singing bowl'}</span></div><p class="note">${hasCues()?'Walter starts you off and says your first three breaths. Then a soft bowl keeps the pace, and he says goodbye at the end.':CUENOTE.bowl}</p>`;
+ return `${seg('mlen',MLENS.map(v=>[v,v/60+' min']),prefs.mLen,'Length')}<button class="go" data-act="start"><span>${PLAY}Start</span></button><div class="info">${SOUND}<span>${guidedFor(prefs.mLen)?'Guided by Walter':'Silent timer'}</span></div><p class="note">${guidedFor(prefs.mLen)?'Walter guides this one. Headphones help.':"Walter's guided audio isn't in the app yet, so this is a silent timer with a bell at the start and the end."}</p>`}
 let lastB='',lastM='';
-const CUENOTE={bowl:'A soft bowl rings at each change: higher to breathe in, lower to breathe out.',walter:'Walter starts you off and says your first three breaths, then the bowl takes over. He says goodbye at the end.',bell:'No sound until a bell at the end. Follow the ring and the countdown.'};
+const CUENOTE={bowl:'A soft bowl rings at each change: higher to breathe in, lower to breathe out.'};
 function bPhase(e){const p=e%10,inh=p<5,x=inh?p/5:(p-5)/5,ez=.5-.5*Math.cos(Math.PI*x);return{inh,n:5-Math.floor(inh?p:p-5),s:inh?.6+.4*ez:1-.4*ez}}
 function drawB(){const st=S&&S.kind==='breathe'?S.state:'idle',len=st==='idle'?prefs.bLen:S.len,e=st==='idle'?0:Math.min(el()-(S.lead||0),len);let ph,cd='',sub='',sc=.8;
  if((st==='run'||st==='pause')&&e<0){ph=st==='pause'?'Paused':'Get ready';cd=st==='pause'?'':String(Math.ceil(-e));sc=.6}
@@ -331,17 +389,18 @@ function drawM(){const st=S&&S.kind==='meditate'?S.state:'idle',len=st==='idle'?
  $('#m-mode').textContent=st==='idle'?(guidedFor(prefs.mLen)?'Guided by Walter':'Silent timer · bell at the start and end'):g?'Guided by Walter':'Silent timer';
  $('#m-bar').style.width=(st==='done'?100:len?e/len*100:0)+'%';
  $('#m-left').textContent=st==='run'||st==='pause'?`${mmss(len-e)} left`:''}
-const NB=21;$('#bars').innerHTML='<i></i>'.repeat(NB);const BARS=[...document.querySelectorAll('#bars i')];
+const NB=25;$('#bars').innerHTML='<i></i>'.repeat(NB);const BARS=[...document.querySelectorAll('#bars i')];
 const base=i=>.22+.6*Math.exp(-(((i-(NB-1)/2)/(NB/3.4))**2));
 function drawBars(t){const run=S&&S.kind==='meditate'&&S.state==='run'&&!RM.matches,g=run&&S.guided,br=.5-.5*Math.cos(2*Math.PI*t/10);
- BARS.forEach((b,i)=>{const v=!run?base(i)*.55:g?base(i)*(.3+.7*Math.abs(Math.sin(t*6.1+i*1.3)*Math.sin(t*2.3+i*.7))):base(i)*(.42+.38*br+.05*Math.sin(t*1.7+i*.9));b.style.transform=`scaleY(${v.toFixed(3)})`})}
+ BARS.forEach((b,i)=>{const v=!run?base(i)*.95:g?base(i)*(.3+.7*Math.abs(Math.sin(t*6.1+i*1.3)*Math.sin(t*2.3+i*.7))):base(i)*(.42+.38*br+.05*Math.sin(t*1.7+i*.9));b.style.transform=`scaleY(${v.toFixed(3)})`})}
 
 /* ---------- views ---------- */
-function render(){document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===view?'page':'false'));
+function render(){document.querySelectorAll('.tabs button').forEach(b=>{if(b.dataset.tab===view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
  VIEWS.forEach(v=>{$('#v-'+v).hidden=v!==view});
  renderToday();
  if(view==='breathe'){$('#b-ctl').innerHTML=ctlHtml('breathe');drawB()}
- if(view==='meditate'){$('#m-ctl').innerHTML=ctlHtml('meditate');drawM();drawBars(performance.now()/1000)}}
+ if(view==='meditate'){$('#m-ctl').innerHTML=ctlHtml('meditate');drawM();drawBars(performance.now()/1000)}
+ safeLabels()}
 const busy=()=>S&&(S.state==='run'||S.state==='pause');
 function go(t){if(!VIEWS.includes(t)||(busy()&&t!==S.kind))return;if(S&&S.state==='done'&&t!==S.kind)S=null;if(location.hash!=='#'+t)location.hash=t;else{view=t;render()}window.scrollTo(0,0)}
 function setConfirm(k){confirmKey=k;render();clearTimeout(ct);ct=setTimeout(()=>{confirmKey=null;render()},4000)}
@@ -349,28 +408,30 @@ function setConfirm(k){confirmKey=k;render();clearTimeout(ct);ct=setTimeout(()=>
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{const tb=e.target.closest('[data-tab]');if(tb){go(tb.dataset.tab);return}
  const b=e.target.closest('[data-act]');if(!b)return;const A=b.dataset.act,v=b.dataset.v;
- if(A!=='end'&&A!=='rm')confirmKey=null;
+ if(A!=='end')confirmKey=null;
  switch(A){
   case 'quick':if(busy())return;S=null;view='breathe';if(location.hash!=='#breathe')location.hash='breathe';window.scrollTo(0,0);start('breathe');break;
   case 'blen':prefs.bLen=+v;savePrefs();render();break;
   case 'mlen':prefs.mLen=+v;savePrefs();render();break;
-  case 'cue':prefs.cue=v;savePrefs();render();unlock();preview(v);break;
   case 'start':start(view==='meditate'?'meditate':'breathe');break;
   case 'pause':pause();break;
   case 'resume':resume();break;
   case 'end':if(confirmKey!=='end'){setConfirm('end');return}clearTimeout(ct);finish(false);break;
   case 'again':{const k=S?S.kind:view;S=null;start(k);break}
-  case 'rm':{const id=b.dataset.id;if(confirmKey!=='rm:'+id){setConfirm('rm:'+id);return}clearTimeout(ct);confirmKey=null;log=log.filter(s=>s.id!==id);saveLog();renderToday();break}
   case 'export':exportData();break;
   case 'import':$('#imp').click();break;
+  case 'mode':ap.mode=v;saveAp();break;
+  case 'funky':ap.funky=!ap.funky;saveAp();break;
   case 'install':if(bip){bip.prompt();bip.userChoice.finally(()=>{bip=null;renderInstall()})}break;}});
+document.addEventListener('toggle',safeLabels,true);
 addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(!VIEWS.includes(h))return;if(busy()&&h!==S.kind){location.hash=S.kind;return}if(S&&S.state==='done'&&h!==S.kind)S=null;view=h;render();window.scrollTo(0,0)});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;renderToday();if(S&&S.state==='run'){wake(true);if(!S.guided){if(over()){finish(true);return}sched()}loop()}});
 setInterval(()=>{if(S&&S.state==='run'&&!S.guided&&over())finish(true)},1000);
 setInterval(()=>{if(view==='today')renderToday()},60000);
 RM.addEventListener&&RM.addEventListener('change',render);
 
-loadLog();render();renderInstall();
+loadLog();applyAp();render();renderInstall();
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(safeLabels);
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }

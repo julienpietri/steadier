@@ -4,8 +4,12 @@ Live at https://stedel.app. (The repo name and saved-data keys still say "steadi
 
 Small, free apps for breathing, daily habits and training. No ads, no subscription, no account.
 
-- `index.html` — the Stedel home page
+- `index.html`, `style.css`, `app.js`, `assets/` — the Stedel home page (brand v2.1)
 - `breathe/` — Stedel Breathe: breathing (5 s in, 5 s out) and meditation timer. Works offline and can be added to the home screen.
+
+Appearance is one setting shared by the site and the apps (`stedel.appearance` in localStorage: Light/Dark/Device + Funky colours). First visit: Light with Funky colours.
+
+When Breathe's files change, bump `V` in `breathe/sw.js` so installed copies update.
 
 Everything people log is saved on their own phone (localStorage). Nothing is sent anywhere.
 

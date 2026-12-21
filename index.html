@@ -1,90 +1,133 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="en" data-mode="light" data-accent="funky" class="light">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Stedel · Free wellbeing apps</title>
-<meta name="description" content="Stedel makes small, free apps for breathing, meditation, daily habits and training. No ads, no subscription, no account.">
-<meta name="theme-color" content="#0e0d11">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<title>Stedel: free apps for breathing, habits and training</title>
+<meta name="description" content="Free apps for breathing, daily habits and training. No ads, no subscriptions, no account.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://stedel.app/">
+<meta property="og:title" content="Stedel: free apps for breathing, habits and training">
+<meta property="og:description" content="No ads, no subscriptions, no account.">
+<meta property="og:image" content="https://stedel.app/assets/share.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<style>
-@font-face{font-family:Lato;font-weight:300;font-display:swap;src:url(fonts/lato-300.woff2) format("woff2")}
-@font-face{font-family:Lato;font-weight:400;font-display:swap;src:url(fonts/lato-400.woff2) format("woff2")}
-@font-face{font-family:Lato;font-weight:700;font-display:swap;src:url(fonts/lato-700.woff2) format("woff2")}
-:root{color-scheme:dark;--bg:#0e0d11;--card:#28272d;--ink:#ffffff;--mute:#a8a8b0;--line:#3d3c44;--lime:#ccff35;--on:#0e0d11}
-*{box-sizing:border-box;min-width:0}
-html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:300 17px/1.55 Lato,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
-h1,h2,h3{margin:0;font-weight:700;line-height:1.08}p{margin:0}
-a{color:inherit}
-:focus-visible{outline:3px solid #5c78ff;outline-offset:3px}
-.w{max-width:1100px;margin:0 auto;padding:0 max(20px,env(safe-area-inset-right)) 0 max(20px,env(safe-area-inset-left))}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
+<script>
+/* Appearance, shared with the Stedel apps. Light + Funky colours on a first visit. */
+(function(){var m='light',f=true;try{var s=JSON.parse(localStorage.getItem('stedel.appearance')||'null');if(s){if(['light','dark','system'].indexOf(s.mode)>-1)m=s.mode;if(typeof s.funky==='boolean')f=s.funky}}catch(e){}
+ var d=document.documentElement;d.setAttribute('data-mode',m);d.setAttribute('data-accent',f?'funky':'classic');
+ d.classList.toggle('light',!(m==='dark'||(m==='system'&&matchMedia('(prefers-color-scheme: dark)').matches)))})();
+</script>
+<link rel="stylesheet" href="style.css">
+<script defer src="app.js"></script>
 </head>
-<body>
-
-<style>
-.top{padding-top:max(24px,env(safe-area-inset-top))}
-.top img{display:block;height:clamp(26px,6vw,34px);width:auto}
-.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:32px;align-items:center;padding-block:clamp(28px,7vw,72px) clamp(24px,5vw,56px)}
-.hero h1{font-size:clamp(40px,7.4vw,72px);letter-spacing:-.01em}
-.hero p{font-size:clamp(18px,2.4vw,21px);color:var(--mute);margin-top:18px;max-width:30em}
-.hero .cta{display:inline-flex;align-items:center;gap:10px;margin-top:28px;min-height:56px;padding:0 26px;border-radius:18px;background:var(--lime);color:var(--on);font-weight:700;font-size:18px;text-decoration:none}
-.orb{position:relative;width:min(100%,420px);aspect-ratio:1;margin:0 auto;display:grid;place-items:center}
-.orb i{position:absolute;inset:4%;border-radius:50%;border:clamp(14px,3.4vw,20px) solid var(--lime);box-shadow:0 0 50px rgba(204,255,53,.4),inset 0 0 34px rgba(204,255,53,.18);animation:br 10s ease-in-out infinite;transform:scale(.62)}
-.orb b{position:relative;font-size:clamp(18px,2.6vw,24px);white-space:nowrap}
-@keyframes br{0%,100%{transform:scale(.62)}50%{transform:scale(1)}}
-@keyframes glow{0%,100%{opacity:.3}50%{opacity:1}}
-@media (prefers-reduced-motion:reduce){.orb i{transform:scale(.85);animation:glow 10s ease-in-out infinite!important}}
-@media(max-width:760px){.hero{grid-template-columns:1fr}.orb{width:min(78%,320px);order:-1}}
-</style>
-<header class="w top"><img src="stedel.svg" alt="Stedel" width="838" height="146"></header>
-<section class="w hero">
- <div>
-  <h1>Help to feel better should be free.</h1>
-  <p>Stedel makes small, simple apps for breathing, daily habits and training. No ads. No subscription. No account. What you log stays on your device.</p>
-  <a class="cta" href="breathe/"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg>Try Breathe</a>
- </div>
- <div class="orb" aria-hidden="true"><i></i><b>5 in · 5 out</b></div>
+<body id="top">
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 4.7Q5 1.5 7.8 3.1L20 10.5q2.5 1.5 0 3L7.8 21Q5 22.5 5 19.3Z"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14M16 5v14"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.3"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></symbol>
+<symbol id="moon" viewBox="0 0 24 24"><path d="M20.9 13A9 9 0 0 1 11 3a9 9 0 1 0 9.9 10Z"/></symbol>
+<symbol id="preview" viewBox="0 0 24 24"><path d="M2 12q10-15 20 0-10 15-20 0Z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+</svg>
+<header class="wrap">
+<a href="#top" class="brand" aria-label="Stedel home"><img class="lt" src="assets/stedel-black.svg" alt="Stedel"><img class="dk" src="assets/stedel-white.svg" alt="Stedel"></a>
+<nav aria-label="Main"><a href="#apps">The apps</a><a href="#why">Why Stedel</a><a href="#faq">FAQ</a></nav>
+<div class="tools">
+<button class="round appearance" aria-label="Appearance" title="Appearance" aria-expanded="false" aria-controls="prefs"><svg><use href="#moon"/></svg></button>
+<button class="round menu" aria-label="Menu" aria-expanded="false" aria-controls="mobile"><svg><path d="M3 8h18M3 16h18"/></svg></button>
+</div>
+<aside id="prefs" hidden>
+<strong>Appearance</strong>
+<div class="segments" aria-label="Colour scheme" role="group"><button data-mode="light">Light</button><button data-mode="dark">Dark</button><button data-mode="system">Device</button></div>
+<button class="toggle" role="switch" aria-checked="true" id="funky">Funky colours<span></span></button>
+</aside>
+<nav id="mobile" hidden aria-label="Mobile"><a href="#apps">The apps</a><a href="#why">Why Stedel</a><a href="#faq">FAQ</a></nav>
+</header>
+<main class="wrap">
+<section class="hero" aria-labelledby="headline">
+<div class="intro">
+<h1 id="headline">Feeling better<br>should be free.</h1>
+<p>Simple apps for breathing, building habits and training. No ads, no subscriptions, no account.</p>
+<a class="primary" href="breathe/"><span><svg><use href="#play"/></svg>Try Breathe</span></a>
+</div>
+<div class="art">
+<canvas id="waves" width="1000" height="1000" aria-hidden="true"></canvas>
+<div class="halo"></div>
+<div class="cue" aria-hidden="true"><strong id="phase">Breathe in</strong><span id="seconds">5 seconds</span></div>
+<button class="round motion" aria-label="Pause breathing preview" title="Pause breathing preview"><svg><use href="#pause"/></svg></button>
+</div>
 </section>
-
-<style>
-.apps{padding-block:clamp(24px,5vw,48px)}
-.apps h2{font-size:clamp(28px,4vw,40px)}
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:22px}
-.app{background:var(--card);border-radius:24px;padding:22px;display:grid;grid-template-rows:auto auto 1fr auto;gap:10px;text-decoration:none;color:var(--ink)}
-.app svg{width:52px;height:52px}
-.app h3{font-size:24px;margin-top:6px}
-.app p{color:var(--mute);font-size:16px}
-.app .st{font-size:14px;font-weight:700;margin-top:8px}
-.app.live{box-shadow:inset 0 0 0 2px var(--lime)}.app.live .st{color:var(--lime)}
-.app.soon .st{color:var(--mute);font-weight:400}
-@media(max-width:860px){.grid{grid-template-columns:1fr}}
-</style>
-<section class="w apps">
- <h2>The apps</h2>
- <div class="grid">
-  <a class="app live" href="breathe/"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="18" fill="none" stroke="#ccff35" stroke-width="6"/></svg><h3>Breathe</h3><p>Breathing and meditation. A ring grows as you breathe in for 5 seconds and shrinks as you breathe out for 5.</p><span class="st">Open Breathe →</span></a>
-  <div class="app soon"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="12" cy="26" r="7" fill="#ccff35"/><circle cx="26" cy="26" r="7" fill="#ccff35"/><circle cx="40" cy="26" r="6" fill="none" stroke="#3d3c44" stroke-width="2"/></svg><h3>Morning Dots</h3><p>A daily habit tracker. One dot for every habit you keep, and a streak to protect.</p><span class="st">Coming soon</span></div>
-  <div class="app soon"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="20" fill="#ccff35"/><circle cx="26" cy="26" r="14" fill="none" stroke="rgba(0,0,0,.22)" stroke-width="2"/><circle cx="26" cy="26" r="5" fill="#28272d"/></svg><h3>Gym Week</h3><p>Your training week: lifts, runs and rest timers, with the weights to lift next time.</p><span class="st">Coming soon</span></div>
- </div>
+<section id="apps">
+<h2>The apps</h2>
+<div class="cards">
+<article>
+<div class="topline"><img src="assets/breathe.svg" alt="" width="56" height="56"><span class="live">Available now</span></div>
+<h3>Breathe</h3><p>Follow the ring for a breathing exercise or make time for a guided meditation.</p>
+<div class="actions"><a href="breathe/">Open Breathe</a><button class="view" data-app="Breathe" aria-label="Preview Breathe screens"><svg><use href="#preview"/></svg>Preview</button></div>
+</article>
+<article>
+<div class="topline"><img src="assets/routine.svg" alt="" width="56" height="56"><span>Coming soon</span></div>
+<h3>Routine</h3><p>Tick off daily habits, see your streaks and plan days off without losing progress.</p>
+<div class="actions"><button class="view" data-app="Routine" aria-label="Preview Routine screens"><svg><use href="#preview"/></svg>Preview</button></div>
+</article>
+<article>
+<div class="topline"><img src="assets/gym.svg" alt="" width="56" height="56"><span>Coming soon</span></div>
+<h3>Gym</h3><p>Plan your week, log lifts and runs, and see what weight to use next time.</p>
+<div class="actions"><button class="view" data-app="Gym" aria-label="Preview Gym screens"><svg><use href="#preview"/></svg>Preview</button></div>
+</article>
+</div>
 </section>
-
-<style>
-.why{padding-block:clamp(24px,5vw,48px) clamp(40px,7vw,72px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;border-top:1px solid var(--line)}
-.why h3{font-size:20px}.why p{color:var(--mute);margin-top:6px;font-size:16px}
-@media(max-width:760px){.why{grid-template-columns:1fr}}
-footer.w{border-top:1px solid var(--line);padding-block:28px max(28px,env(safe-area-inset-bottom));color:var(--mute);font-size:14px;font-weight:400}
-footer img{display:block;width:min(100%,250px);height:auto;margin-bottom:14px}
-</style>
-<section class="w why">
- <div><h3>Free, for real</h3><p>No trial, no paywall, no "premium". Every app and every feature is free.</p></div>
- <div><h3>Your data stays with you</h3><p>No account and no tracking. What you log is saved on your own device.</p></div>
- <div><h3>Works like an app</h3><p>Add it to your home screen on iPhone or Android. It opens full screen and works offline.</p></div>
+<section id="why" class="split">
+<h2>Why Stedel</h2>
+<div class="values">
+<div><svg><path d="M12 12c-2.6-3.1-4-5-6-5a5 5 0 0 0 0 10c4.2 0 7.8-10 12-10a5 5 0 0 1 0 10c-2 0-3.4-1.9-6-5Z"/></svg><div><h3>Free from day one</h3><p>Every feature is free. There’s no trial to cancel and no premium tier to unlock.</p></div></div>
+<div><svg><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 15v2"/></svg><div><h3>Your data stays with you</h3><p>What you log stays on your device. Stedel needs no account and doesn’t track you.</p></div></div>
+<div><svg><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M11 18.5h2"/></svg><div><h3>Ready when you are</h3><p>Add the apps to your home screen on iPhone or Android. They open like any other app, and breathing works offline.</p></div></div>
+</div>
 </section>
-<footer class="w"><img src="stedel-by-third-hand.svg" alt="Stedel, made by Third Hand" width="838" height="206">General wellbeing, not medical advice.</footer>
-
-</body>
-</html>
+<section class="split" id="faq">
+<h2>FAQ</h2>
+<div>
+<details id="try"><summary>How do I use Breathe?<svg><use href="#chevron"/></svg></summary><div class="answer">
+<p>Open Breathe, pick 3, 5 or 10 minutes and press Start. Follow the ring: it grows for five seconds while you breathe in and shrinks for five seconds while you breathe out. Walter talks you through the first three breaths, then a soft singing bowl keeps the pace.</p>
+<p>For a guided meditation, open the Meditate tab and choose 5, 10 or 15 minutes. Headphones help.</p>
+<p><a href="breathe/">Open Breathe</a></p></div></details>
+<details id="install"><summary>How do I add Breathe to my home screen?<svg><use href="#chevron"/></svg></summary><div class="answer">
+<p><strong>iPhone and iPad:</strong> open stedel.app/breathe in Safari. Tap Share (the square with an arrow; on newer iPhones it can be inside the ••• menu), then Add to Home Screen.</p>
+<p><strong>Android:</strong> open it in Chrome. Tap Install app when it appears, or open the ⋮ menu and choose Add to Home screen.</p>
+<p><strong>Computer:</strong> in Chrome or Edge, use the install button at the right of the address bar. In Safari on a Mac, choose File, then Add to Dock.</p>
+<p>On iPhone this also keeps your sessions safe: Safari can delete saved data from a website you haven’t opened in a while, but apps on your Home Screen are left alone.</p></div></details>
+<details id="free"><summary>Why is it free?<svg><use href="#chevron"/></svg></summary><div class="answer">
+<p>Because we don’t think you should have to pay for this kind of thing today. Breathing for five minutes, keeping a daily routine or planning a workout are simple, everyday tools. They shouldn’t sit behind a subscription.</p>
+<p>So there are no ads, no premium tier and no account, and we don’t collect your data to sell it.</p></div></details>
+<details id="data"><summary>Where is my data kept?<svg><use href="#chevron"/></svg></summary><div class="answer">
+<p>Only on your device, inside the app. Nothing is sent to us, and there’s no account to sign in to.</p>
+<p>That keeps your data private, but it comes with a limit: we can’t see your data, so we can’t restore it for you. If you delete the app, clear your browser’s data or change phones, your history goes with it, unless you saved a backup first. See the next question.</p></div></details>
+<details id="backup"><summary>How do I move my data to a new phone?<svg><use href="#chevron"/></svg></summary><div class="answer">
+<ol><li>On your old phone, open Breathe and tap <strong>Your data</strong> on the Today screen.</li>
+<li>Tap <strong>Save backup</strong>. This makes a small file. Send it to yourself, or keep it in your files or cloud storage.</li>
+<li>On the new phone, open Breathe, tap <strong>Your data</strong>, then <strong>Load backup</strong> and choose that file.</li></ol>
+<p>Do the same before you delete and reinstall the app. Loading a backup never counts a session twice.</p></div></details>
+<details id="ai"><summary>Is Stedel made with AI?<svg><use href="#chevron"/></svg></summary><div class="answer">
+<p>Partly, and we’d rather say so. Walter’s voice in Breathe is made with AI. AI tools also help us write and build the apps. A person decides what goes in and checks everything before it’s published.</p></div></details>
+<details id="still"><summary>Can I use a still breathing guide?<svg><use href="#chevron"/></svg></summary><div class="answer">
+<p>Yes. Turn on Reduce Motion in your device settings. In Breathe, the ring then stays the same size and gently fades in and out, while the words and countdown guide each breath. You can also pause the animation on this page with the button inside the ring.</p></div></details>
+<details id="soon"><summary>When can I try Routine and Gym?<svg><use href="#chevron"/></svg></summary><div class="answer">
+<p>Both apps are coming soon. For now, you can preview the habit calendar, workout history and other screens in <a href="#apps">The apps</a>.</p></div></details>
+</div>
+</section>
+</main>
+<footer class="wrap">
+<div class="sign"><a href="#top" class="brand"><img class="lt" src="assets/footer-black.svg" alt="Stedel, made by Third Hand"><img class="dk" src="assets/footer-white.svg" alt="Stedel, made by Third Hand"></a><p>General wellbeing, not medical advice.</p></div>
+<a href="#top">Back to top</a>
+</footer>
+<dialog id="gallery" aria-labelledby="galleryTitle">
+<div class="modalhead"><h2 id="galleryTitle">App preview</h2><button class="round close" aria-label="Close preview"><svg><use href="#close"/></svg></button></div>
+<div class="segments slides" role="group" aria-label="Preview screen"></div>
+<img id="frame" width="390" height="844" alt="">
+</dialog>
+</body></html>
