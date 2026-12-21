@@ -444,6 +444,7 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().ca
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
 </script>
+<script>(function(){var app=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;window.goatcounter={path:function(p){return app?p.split('?')[0].replace(/\/?$/,'/')+'home-screen':p}};addEventListener('appinstalled',function(){if(window.goatcounter&&goatcounter.count)goatcounter.count({path:'installed'+location.pathname.replace(/\/$/,''),title:'Installed',event:true})})})();</script>
 <script data-goatcounter="https://stedel.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>

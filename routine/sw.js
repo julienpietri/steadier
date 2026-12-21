@@ -1,6 +1,6 @@
 // Stedel Routine: keeps the app working offline.
 // Change V when files change, so phones pick up the new version.
-const V = 'routine-v2';
+const V = 'routine-v3';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png',
   './maskable-192.png', './maskable-512.png', './apple-touch-icon.png', './favicon.png',
   './header-light.svg', './header-dark.svg', '../fonts/lato-400.woff2', '../fonts/lato-700.woff2'];
