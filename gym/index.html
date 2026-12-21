@@ -170,7 +170,11 @@ select{min-height:44px;border:1px solid var(--line);border-radius:12px;backgroun
 .wrow{display:flex;align-items:center;gap:12px;padding:8px 0;min-height:60px}.wrow select{width:auto;flex:none;margin-top:0;min-width:84px}
 .hxl{list-style:none;margin:10px 0 0;padding:0}.hxl li{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}.hxl li:first-child{border-top:0}.hxl .pin{margin-top:0;flex:1}.hxl .btn{flex:none;min-width:40px;padding:0;font-size:17px}
 .drow{display:flex;align-items:center;gap:12px;margin-top:10px}
-.cpills{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.cpills button{min-height:44px;padding:0 14px 0 8px;border-radius:999px;border:1px solid var(--edge);background:var(--card);font-weight:700;font-size:15px;display:inline-flex;align-items:center;gap:6px}
+.cpills{display:flex;gap:2px;padding:4px;border-radius:999px;background:var(--edge)}
+.cpills button{flex:1 1 auto;white-space:nowrap;min-height:44px;border-radius:999px;border:0;background:none;font-size:14px;color:var(--ink);padding:2px 6px}
+.seg.four{display:flex}.seg.four button{flex:1 1 auto;white-space:nowrap;padding:2px 6px;font-size:14px}
+@media (max-width:359px){.seg.four button,.cpills button{font-size:13px;padding:2px 4px}}
+.cpills button:hover,.cpills button:focus-visible{background:var(--bg)}:root.dark .cpills{background:var(--card)}:root.dark .cpills button:hover{background:#373F4E}
 .cpills .pose.mini{width:34px;height:26px}.pose.mini.cdp{width:84px;height:63px}.pose.mini.cdp .fl{display:inline}
 
 /* progress */
@@ -560,7 +564,7 @@ function vToday(){if(active)return vSession();
  if(t&&!dT.some(s=>s.type===t))h+=heroPlan(t,`${DOWL[now.getDay()]} · today`);
  else if(dT.length){const s=dT.find(x=>x.type!=='extra')||dT[0];h+=`<section class="card hero ${tCls(s.type)}"><div class="hrow">${plateL('big',s.type)}<div><p class="small muted">Done today</p><h2>${esc(label(s))}</h2><p class="muted">${esc(summary(s))}</p></div></div>${prBadges(s)}${stravaBox(s)}${nxt?`<p class="small muted" style="margin-top:12px">${esc(nxt)}</p>`:''}</section>`}
  else h+=`<section class="card hero restday"><div class="hrow"><span class="pl big rest" aria-hidden="true">${icon('rest')}</span><div><p class="small muted">${DOWL[now.getDay()]}</p><h2>Rest day</h2><p class="muted">${esc(nxt)}</p></div></div></section>`;
- return h+`<h3 class="sub">Start a session</h3><div class="chips">${['upper','lower','run','hiit'].map(x=>`<button class="chip ${tCls(x)}" data-act="start" data-type="${x}">${icon(x==='run'?'run':x==='hiit'?'play':'strength')}<span>${esc(tName(x))}</span></button>`).join('')}</div><div class="cpills t-cardio" role="group" aria-label="Other cardio">${CARDIO.map(w=>`<button data-act="start" data-type="cardio" data-what="${esc(w)}">${poseSvg(w,'mini',CPOSE[w])}${esc(w)}</button>`).join('')}</div><p class="small muted" style="margin-top:10px">Use these if you move a day or want something different.</p>`}
+ return h+`<h3 class="sub">Start a session</h3><div class="chips">${['upper','lower','run','hiit'].map(x=>`<button class="chip ${tCls(x)}" data-act="start" data-type="${x}">${icon(x==='run'?'run':x==='hiit'?'play':'strength')}<span>${esc(tName(x))}</span></button>`).join('')}</div><p class="lab" style="margin-top:18px">Other cardio</p><div class="cpills t-cardio" role="group" aria-label="Other cardio">${CARDIO.map(w=>`<button data-act="start" data-type="cardio" data-what="${esc(w)}">${esc(w)}</button>`).join('')}</div><p class="small muted" style="margin-top:10px">Use these if you move a day or want something different.</p>`}
 const hcur=v=>plan.hiit[v==='B'?1:0]||plan.hiit[0];
 const hcOut=c=>`${c.ex.length} exercises × ${c.rounds} round${c.rounds>1?'s':''} · about ${Math.round(hTot(c)/60)} min, with 10 s to get ready`;
 /* ---------- HIIT timer ---------- */
