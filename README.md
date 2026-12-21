@@ -6,10 +6,11 @@ Small, free apps for breathing, daily habits and training. No ads, no subscripti
 
 - `index.html`, `style.css`, `app.js`, `assets/` — the Stedel home page (brand v2.1)
 - `breathe/` — Stedel Breathe: breathing (5 s in, 5 s out) and meditation timer. Works offline and can be added to the home screen.
+- `routine/` — Stedel Routine: daily habit tracker (ticks and counters, streaks, days off, pauses, year stats). Rebuilt from Morning Dots; it also loads Morning Dots backup files.
 
 Appearance is one setting shared by the site and the apps (`stedel.appearance` in localStorage: Light/Dark/Device + Funky colours). First visit: Light with Funky colours.
 
-When Breathe's files change, bump `V` in `breathe/sw.js` so installed copies update.
+When an app's files change, bump `V` in its `sw.js` so installed copies update.
 
 Everything people log is saved on their own phone (localStorage). Nothing is sent anywhere.
 
