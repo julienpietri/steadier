@@ -68,6 +68,10 @@ svg{flex:none}
 .ctl{margin-top:14px}.ctl .seg{margin-bottom:14px}
 .info{display:flex;align-items:center;gap:10px;margin-top:12px;padding:12px 16px;border-radius:999px;background:var(--surface);border:1px solid var(--edge);font-weight:700}
 .info svg{width:22px;height:22px;color:var(--soft)}
+button.info{width:100%;text-align:left;min-height:48px}
+.info i{display:flex;align-items:center;flex:0 0 46px;height:26px;margin-left:auto;border-radius:20px;background:var(--off);padding:3px}
+.info i::after{content:"";background:#fff;width:20px;height:20px;border-radius:50%}
+.info[aria-checked=true] i{background:var(--activeTab);justify-content:flex-end}.info[aria-checked=true] i::after{background:var(--activeIcon)}
 .note{font-size:14px;line-height:20px;color:var(--soft);margin-top:10px;text-align:center}
 .done{text-align:center;font-size:17px;font-weight:700;margin-bottom:14px}
 
@@ -235,21 +239,23 @@ const MEDIA={med5:A('med-5'),med10:A('med-10'),med15:A('med-15'),
 const LEAD=8; // seconds of lead-in before the first breath, while Walter says the start line
 const GOAL=3,BLENS=[180,300,600],MLENS=[300,600,900],VIEWS=['today','breathe','meditate'];
 
-let prefs={bLen:300,cue:'walter',mLen:600};
+let prefs={bLen:300,cue:'walter',mLen:600,voice:true};
 try{Object.assign(prefs,JSON.parse(localStorage.getItem('steadier.prefs')||'{}'))}catch(e){}
 prefs.bLen=+prefs.bLen;prefs.mLen=+prefs.mLen;
 if(!BLENS.includes(prefs.bLen))prefs.bLen=300;
 if(!MLENS.includes(prefs.mLen))prefs.mLen=600;
 if(!['bowl','walter','bell'].includes(prefs.cue))prefs.cue='bowl';
+if(typeof prefs.voice!=='boolean')prefs.voice=true;
 const savePrefs=()=>{try{localStorage.setItem('steadier.prefs',JSON.stringify(prefs))}catch(e){}};
 
 let log=[],view='today',S=null,confirmKey=null,ct=0,raf=0,wl=null,ac=null,master=null,nodes=[],cueBuf=null,audio=null;
 if(VIEWS.includes(location.hash.slice(1)))view=location.hash.slice(1);
 
 const hasCues=()=>!!(MEDIA.cueIn.length&&MEDIA.cueOut.length&&MEDIA.start.length&&MEDIA.end.length);
-const curCue=()=>hasCues()?'walter':'bowl'; // Walter only; the bowl is the fallback if his clips can't load
+const curCue=()=>hasCues()&&prefs.voice?'walter':'bowl'; // Walter unless his voice is switched off; the bowl is also the fallback if his clips can't load
 const guidedFor=len=>!!MEDIA['med'+len/60];
 const anyGuided=()=>MLENS.some(guidedFor);
+const voiced=len=>prefs.voice&&guidedFor(len); // guided meditation plays only with Walter's voice on
 
 /* ---------- storage: on this phone only ---------- */
 const KEY='steadier.breathe.log'; // old name on purpose: changing it would hide everyone's saved sessions
@@ -304,7 +310,7 @@ function renderToday(){const nb=breathsToday();
  $('#t-dots').innerHTML=Array.from({length:GOAL},(_,i)=>`<i class="${i<nb?'on':''}"></i>`).join('');
  $('#t-note').textContent=nb>=GOAL?`All ${GOAL} done today.`:'The popular 365 method: 3 times a day, 5 minutes each.';
  $('#t-go').innerHTML=`<span>${PLAY}Start breathing · ${prefs.bLen/60} min</span>`;
- $('#t-mtxt').textContent=anyGuided()?'Guided by Walter':'Silent timer for now';
+ $('#t-mtxt').textContent=anyGuided()&&prefs.voice?'Guided by Walter':'Silent timer';
  const now=new Date(),mon=new Date(now.getFullYear(),now.getMonth(),now.getDate()-((now.getDay()+6)%7));let wb=0,wm=0;
  $('#wk').innerHTML=Array.from({length:7},(_,i)=>{const d=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+i),L=dayList(d),b=L.filter(s=>s.kind==='breathe').length,m=Math.round(L.filter(s=>s.kind==='meditate').reduce((t,s)=>t+s.sec,0)/60);wb+=b;wm+=m;
   return `<div class="${ymd(d)===ymd(now)?'t':''}" aria-label="${DOW[d.getDay()]}: ${b} breathing, ${m} min meditation"><b>${'MTWTFSS'[i]}</b><span class="dd">${[0,1,2].map(j=>`<i class="${j<b?'on':''}"></i>`).join('')}</span><small>${m?m+'m':''}</small></div>`}).join('');
@@ -340,7 +346,7 @@ function wake(on){try{if(on){if(!wl&&navigator.wakeLock)navigator.wakeLock.reque
 const over=()=>el()>=S.len+(S.lead||0);
 const el=()=>{if(!S)return 0;if(S.guided&&audio)return audio.currentTime||0;return S.acc+(S.state==='run'?(Date.now()-S.t0)/1000:0)};
 function start(kind){unlock();const now=Date.now(),len=kind==='breathe'?prefs.bLen:prefs.mLen;
- S={kind,len,acc:0,t0:now,startTs:now,state:'run',guided:kind==='meditate'&&guidedFor(len),cue:kind==='breathe'?curCue():'bell',note:'',lead:0,si:0,ei:0};confirmKey=null;
+ S={kind,len,acc:0,t0:now,startTs:now,state:'run',guided:kind==='meditate'&&voiced(len),cue:kind==='breathe'?curCue():'bell',note:'',lead:0,si:0,ei:0};confirmKey=null;
  if(kind==='breathe'&&S.cue==='walter'){S.lead=LEAD;S.si=Math.floor(Math.random()*MEDIA.start.length);S.ei=Math.floor(Math.random()*MEDIA.end.length)}
  if(S.guided){playGuided();if(actx())bell(ac.currentTime+.05)}else{if(S.cue==='walter')loadCues();sched()}
  wake(true);document.body.classList.add('focus');render();loop()}
@@ -364,13 +370,14 @@ const PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 5.15c0-1.5
  STOP='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="3" fill="currentColor"/></svg>',
  SOUND='<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 10c0-.8.6-1.5 1.5-1.5H7l4.8-4.15c.55-.45 1.2-.25 1.2.55v14.2c0 .8-.65 1-1.2.55L7 15.5H4.5C3.6 15.5 3 14.8 3 14ZM16.6 8.45c2 1.85 2 5.25 0 7.1M19.35 5.7c3.5 3.6 3.5 9 0 12.6" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const seg=(act,opts,cur,label)=>`<div class="seg" role="group" aria-label="${label}">${opts.map(([v,l])=>`<button data-act="${act}" data-v="${v}" aria-pressed="${String(cur)===String(v)}">${l}</button>`).join('')}</div>`;
+const voiceSw=()=>`<button type="button" class="info" role="switch" aria-checked="${prefs.voice}" data-act="voice">${SOUND}<span>Walter's voice</span><i aria-hidden="true"></i></button>`;
 const endBtn=()=>`<button class="btn" data-act="end">${STOP}${confirmKey==='end'?'Tap again':'End'}</button>`;
 function ctlHtml(kind){const st=S&&S.kind===kind?S.state:'idle',nt=S&&S.kind===kind&&S.note?`<p class="note">${esc(S.note)}</p>`:'';
  if(st==='run')return `<div class="pair"><button class="btn" data-act="pause">${PAUSE}Pause</button>${endBtn()}</div>${nt}`;
  if(st==='pause')return `<div class="pair"><button class="go" data-act="resume"><span>${PLAY}Resume</span></button>${endBtn()}</div>${nt}`;
  if(st==='done')return `<p class="done">${esc(S.msg)}</p><div class="pair"><button class="go" data-act="again"><span>${PLAY}Again</span></button><button class="btn" data-tab="today">Today</button></div>`;
- if(kind==='breathe')return `${seg('blen',BLENS.map(v=>[v,v/60+' min']),prefs.bLen,'Length')}<button class="go" data-act="start"><span>${PLAY}Start</span></button><div class="info">${SOUND}<span>${hasCues()?'Walter &amp; singing bowl':'Singing bowl'}</span></div><p class="note">${hasCues()?'Walter starts you off and says your first three breaths. Then a soft bowl keeps the pace, and he says goodbye at the end.':CUENOTE.bowl}</p>`;
- return `${seg('mlen',MLENS.map(v=>[v,v/60+' min']),prefs.mLen,'Length')}<button class="go" data-act="start"><span>${PLAY}Start</span></button><div class="info">${SOUND}<span>${guidedFor(prefs.mLen)?'Guided by Walter':'Silent timer'}</span></div><p class="note">${guidedFor(prefs.mLen)?'Walter guides this one. Headphones help.':"Walter's guided audio isn't in the app yet, so this is a silent timer with a bell at the start and the end."}</p>`}
+ if(kind==='breathe')return `${seg('blen',BLENS.map(v=>[v,v/60+' min']),prefs.bLen,'Length')}<button class="go" data-act="start"><span>${PLAY}Start</span></button>${hasCues()?voiceSw():''}<p class="note">${curCue()==='walter'?'Walter starts you off and says your first three breaths. Then a soft bowl keeps the pace, and he says goodbye at the end.':CUENOTE.bowl}</p>`;
+ return `${seg('mlen',MLENS.map(v=>[v,v/60+' min']),prefs.mLen,'Length')}<button class="go" data-act="start"><span>${PLAY}Start</span></button>${guidedFor(prefs.mLen)?voiceSw():''}<p class="note">${voiced(prefs.mLen)?'Walter guides this one. Headphones help.':guidedFor(prefs.mLen)?'A silent timer, with a bell at the start and the end.':"Walter's guided audio isn't in the app yet, so this is a silent timer with a bell at the start and the end."}</p>`}
 let lastB='',lastM='';
 const CUENOTE={bowl:'A soft bowl rings at each change: higher to breathe in, lower to breathe out.'};
 function bPhase(e){const p=e%10,inh=p<5,x=inh?p/5:(p-5)/5,ez=.5-.5*Math.cos(Math.PI*x);return{inh,n:5-Math.floor(inh?p:p-5),s:inh?.6+.4*ez:1-.4*ez}}
@@ -386,7 +393,7 @@ function drawB(){const st=S&&S.kind==='breathe'?S.state:'idle',len=st==='idle'?p
 function drawM(){const st=S&&S.kind==='meditate'?S.state:'idle',len=st==='idle'?prefs.mLen:S.len,e=st==='idle'?0:Math.min(el(),len),g=S&&S.kind==='meditate'&&S.guided;
  const t=st==='pause'?['Paused','Tap resume when you are ready.']:st==='done'?['Done',`${mmss(S.logSec)} of stillness.`]:g?['Walter is with you','Close your eyes and follow his voice.']:['Take a moment…','Just breathe and let go.'];
  const tx=t.join('|');if(tx!==lastM){lastM=tx;$('#m-t1').textContent=t[0];$('#m-t2').textContent=t[1]}
- $('#m-mode').textContent=st==='idle'?(guidedFor(prefs.mLen)?'Guided by Walter':'Silent timer · bell at the start and end'):g?'Guided by Walter':'Silent timer';
+ $('#m-mode').textContent=st==='idle'?(voiced(prefs.mLen)?'Guided by Walter':'Silent timer · bell at the start and end'):g?'Guided by Walter':'Silent timer';
  $('#m-bar').style.width=(st==='done'?100:len?e/len*100:0)+'%';
  $('#m-left').textContent=st==='run'||st==='pause'?`${mmss(len-e)} left`:''}
 const NB=25;$('#bars').innerHTML='<i></i>'.repeat(NB);const BARS=[...document.querySelectorAll('#bars i')];
@@ -422,6 +429,7 @@ document.addEventListener('click',e=>{const tb=e.target.closest('[data-tab]');if
   case 'import':$('#imp').click();break;
   case 'mode':ap.mode=v;saveAp();break;
   case 'funky':ap.funky=!ap.funky;saveAp();break;
+  case 'voice':prefs.voice=!prefs.voice;savePrefs();render();break;
   case 'install':if(bip){bip.prompt();bip.userChoice.finally(()=>{bip=null;renderInstall()})}break;}});
 document.addEventListener('toggle',safeLabels,true);
 addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(!VIEWS.includes(h))return;if(busy()&&h!==S.kind){location.hash=S.kind;return}if(S&&S.state==='done'&&h!==S.kind)S=null;view=h;render();window.scrollTo(0,0)});
