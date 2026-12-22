@@ -318,7 +318,7 @@ function renderToday(){const nb=breathsToday();
  safeLabels()}
 
 /* ---------- sound ---------- */
-function actx(){try{if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;ac=new C();master=ac.createGain();master.gain.value=.9;master.connect(ac.destination)}if(ac.state==='suspended')ac.resume().catch(()=>{})}catch(e){return null}return ac}
+function actx(){try{if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;ac=new C();ac.onstatechange=()=>{if(S&&S.state==='run'&&S.kind==='breathe'&&ac.state==='running'){S.aT=null;sched()}};master=ac.createGain();master.gain.value=.9;master.connect(ac.destination)}if(ac.state==='suspended')ac.resume().catch(()=>{})}catch(e){return null}return ac}
 function unlock(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}actx()}
 function clearSched(){nodes.forEach(n=>{try{n.stop(0)}catch(e){}try{n.disconnect()}catch(e){}});nodes=[]}
 function strike(at,f,peak,dur){const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(1e-4,at);g.gain.exponentialRampToValueAtTime(peak,at+.012);g.gain.exponentialRampToValueAtTime(1e-4,at+dur);o.connect(g);g.connect(master);o.start(at);o.stop(at+dur+.05);nodes.push(o)}
@@ -330,11 +330,14 @@ function loadCues(){if(cueBuf)return Promise.resolve(cueBuf);if(!hasCues()||!act
   .then(([i,o,st,en])=>{cueBuf={in:i,out:o,start:st,end:en};if(S&&S.state==='run'&&S.kind==='breathe'&&S.cue==='walter')sched();return cueBuf})
   .catch(()=>{cueLoad=null;return null});
  return cueLoad}
-function clip(buf,at){const s=ac.createBufferSource();s.buffer=buf;s.connect(master);s.start(Math.max(at,ac.currentTime));nodes.push(s)}
+const ONS=new WeakMap();
+// Where the voice actually starts in a clip (skips the silence at the top), so his first sound lands on the beat.
+function onset(b){if(ONS.has(b))return ONS.get(b);const d=b.getChannelData(0);let i=0;while(i<d.length&&Math.abs(d[i])<.01)i++;const o=i>=d.length?0:Math.max(0,i/b.sampleRate-.01);ONS.set(b,o);return o}
+function clip(buf,at){const s=ac.createBufferSource();s.buffer=buf;s.connect(master);s.start(Math.max(at,ac.currentTime),onset(buf));nodes.push(s)}
 // Walter says the first three breaths (in and out), then the bowl takes over.
 function cue(at,k){const inh=k%2===0,n=Math.floor(k/2),L=cueBuf&&(inh?cueBuf.in:cueBuf.out);if(S&&S.cue==='walter'&&L&&n<3){clip(L[n%L.length],at);return}bowl(at,inh)}
 function sched(){clearSched();if(!S||S.state!=='run'||S.guided||!actx())return;const lead=S.lead||0,b=el()-lead,t=ac.currentTime+.06,len=S.len,at=x=>t+x-b;
- if(S.kind==='breathe'){const w=S.cue==='walter'&&cueBuf;
+ if(S.kind==='breathe'){S.aT=t;S.aE=b+lead;const w=S.cue==='walter'&&cueBuf;
   if(w&&b<-lead+1.5)clip(cueBuf.start[S.si%cueBuf.start.length],at(-lead+.4));
   if(S.cue!=='bell')for(let k=Math.max(0,Math.ceil(b/5-1e-6));k*5<len;k++)cue(at(k*5),k);
   bell(at(len));
@@ -344,9 +347,15 @@ function wake(on){try{if(on){if(!wl&&navigator.wakeLock)navigator.wakeLock.reque
 
 /* ---------- sessions ---------- */
 const over=()=>el()>=S.len+(S.lead||0);
-const el=()=>{if(!S)return 0;if(S.guided&&audio)return audio.currentTime||0;return S.acc+(S.state==='run'?(Date.now()-S.t0)/1000:0)};
+// The time the speaker is playing right now, on the sound's clock (includes the phone's output delay).
+function heard(){try{if(ac.getOutputTimestamp){const o=ac.getOutputTimestamp();if(o&&o.contextTime>0&&o.performanceTime>0)return o.contextTime+(performance.now()-o.performanceTime)/1000}}catch(e){}return ac.currentTime-(ac.baseLatency||0)-(ac.outputLatency||0)}
+// Breathing: the screen follows the sound's clock, so the numbers change exactly when you hear the bowl or Walter,
+// even if the phone's audio starts late or hiccups. Falls back to the normal clock when sound isn't running.
+const el=()=>{if(!S)return 0;if(S.guided&&audio)return audio.currentTime||0;
+ if(S.state==='run'&&S.aT!=null&&ac&&ac.state==='running'){const v=Math.max(S.aM||0,S.aE+heard()-S.aT);S.aM=v;S.acc=v;S.t0=Date.now();return v}
+ return S.acc+(S.state==='run'?(Date.now()-S.t0)/1000:0)};
 function start(kind){unlock();const now=Date.now(),len=kind==='breathe'?prefs.bLen:prefs.mLen;
- S={kind,len,acc:0,t0:now,startTs:now,state:'run',guided:kind==='meditate'&&voiced(len),cue:kind==='breathe'?curCue():'bell',note:'',lead:0,si:0,ei:0};confirmKey=null;
+ S={kind,len,acc:0,t0:now,startTs:now,state:'run',guided:kind==='meditate'&&voiced(len),cue:kind==='breathe'?curCue():'bell',note:'',lead:0,si:0,ei:0,aT:null,aE:0,aM:0};confirmKey=null;
  if(kind==='breathe'&&S.cue==='walter'){S.lead=LEAD;S.si=Math.floor(Math.random()*MEDIA.start.length);S.ei=Math.floor(Math.random()*MEDIA.end.length)}
  if(S.guided){playGuided();if(actx())bell(ac.currentTime+.05)}else{if(S.cue==='walter')loadCues();sched()}
  wake(true);document.body.classList.add('focus');render();loop()}
@@ -354,7 +363,7 @@ function playGuided(){audio=audio||new Audio();audio.preload='auto';audio.src=ME
  audio.onloadedmetadata=()=>{if(S&&S.guided&&isFinite(audio.duration)&&audio.duration>0)S.len=audio.duration};
  audio.onended=()=>{if(S&&S.guided&&S.state==='run'){if(actx())bell(ac.currentTime+.05);finish(true)}};
  const p=audio.play();if(p&&p.catch)p.catch(()=>{if(S&&S.guided&&S.state==='run'){S.guided=false;S.t0=Date.now();S.note="Walter's audio didn't start, so this is a silent timer.";sched();render()}})}
-function pause(){if(!S||S.state!=='run')return;S.acc=el();S.state='pause';clearSched();if(S.guided&&audio)audio.pause();wake(false);render()}
+function pause(){if(!S||S.state!=='run')return;S.acc=el();S.aT=null;S.state='pause';clearSched();if(S.guided&&audio)audio.pause();wake(false);render()}
 function resume(){if(!S||S.state!=='pause')return;unlock();S.t0=Date.now();S.state='run';if(S.guided&&audio){const p=audio.play();if(p&&p.catch)p.catch(()=>{})}else sched();wake(true);render();loop()}
 function finish(full){if(!S||S.state==='done')return;const len=S.len,e=Math.max(0,el()-(S.lead||0)),sec=full?len:Math.min(e,len);
  if(!full||e>len+3)clearSched();if(S.guided&&audio)audio.pause();wake(false);cancelAnimationFrame(raf);
