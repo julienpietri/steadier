@@ -1,8 +1,8 @@
 // Stedel Breathe: keeps the app working offline.
 // Change V when files change, so phones pick up the new version.
-const V = 'breathe-v11';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png',
-  './maskable-192.png', './maskable-512.png', './apple-touch-icon.png', './favicon.png',
+const V = 'breathe-v12';
+const FILES = ['./', './index.html', './manifest.webmanifest', './icon-v2-192.png', './icon-v2-512.png',
+  './maskable-192.png', './maskable-512.png', './apple-touch-icon-v2.png', './favicon-v2.png',
   './header-light.svg', './header-dark.svg', '../fonts/lato-400.woff2', '../fonts/lato-700.woff2',
   // Walter's short clips (small) are kept for offline use; the long meditations are not.
   './audio/cue-in-1.mp3', './audio/cue-in-2.mp3', './audio/cue-in-3.mp3',
