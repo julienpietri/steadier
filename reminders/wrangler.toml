@@ -1,0 +1,18 @@
+# Stedel reminders server (Cloudflare Worker). Deployed by .github/workflows/reminders.yml.
+name = "stedel-reminders"
+main = "src/index.js"
+compatibility_date = "2025-09-01"
+workers_dev = true
+
+# Every minute: send the reminders that are due (12:00 and 20:00 in each phone's time zone).
+[triggers]
+crons = ["* * * * *"]
+
+# No request logs: we don't keep IP addresses or anything about visits.
+[observability]
+enabled = false
+
+[[d1_databases]]
+binding = "DB"
+database_name = "stedel-reminders"
+database_id = "__D1_ID__"   # filled in by the deploy workflow

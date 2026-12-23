@@ -233,6 +233,8 @@ input[type=date]{min-width:0}
 .stedel-switch i{display:flex;align-items:center;flex:0 0 46px;height:26px;margin-left:auto;border-radius:20px;background:var(--off);padding:3px}
 .stedel-switch i::after{content:"";background:#fff;width:20px;height:20px;border-radius:50%}
 .stedel-switch[aria-checked=true] i{background:#9B23EA;justify-content:flex-end}
+.rm-l small{display:block;font-weight:400;font-size:14px;line-height:19px;color:var(--soft)}
+.sh-p{margin:0 0 12px}
 .dnote{color:var(--ink);min-height:20px}
 .about{margin:24px 4px 0;color:var(--soft);font-size:14px;line-height:20px;display:grid;gap:4px}.about b{color:var(--ink)}.about a{color:var(--ink);font-weight:700;text-underline-offset:3px}
 
@@ -311,10 +313,11 @@ input[type=date]{min-width:0}
     <div class="f"><label class="l">From<input id="pFrom" type="date"></label><label class="l">Until (included)<input id="pTo" type="date"></label></div>
     <button class="go wide" data-a="pause"><span>Pause</span></button>
     <ul class="plist" id="pList"></ul></div></details>
-  <details><summary><svg class="ic"><use href="#i-reminder"/></svg>Reminder<svg class="ic"><use href="#i-down"/></svg></summary>
+  <button type="button" class="stedel-switch" role="switch" aria-checked="false" id="rmSw" data-a="rem" hidden><svg class="ic"><use href="#i-reminder"/></svg><span class="rm-l">Reminders<small>12:00 and 20:00 · off unless you turn it on</small></span><i aria-hidden="true"></i></button>
+  <details id="rmOld"><summary><svg class="ic"><use href="#i-reminder"/></svg>Reminder<svg class="ic"><use href="#i-down"/></svg></summary>
    <div class="more"><p>A web app can’t wake your phone at a set time. A daily alarm on your phone called “Routine” does that job.</p></div></details>
   <details><summary><svg class="ic"><use href="#i-data"/></svg>Your data<svg class="ic"><use href="#i-down"/></svg></summary>
-   <div class="more"><p>Your habits and dots are saved on this device only. Nothing is sent anywhere. To move them to another device, or keep a backup, save a backup file and load it on the other device.</p>
+   <div class="more"><p>Your habits and dots are saved on this device only and never leave it. To move them to another device, or keep a backup, save a backup file and load it on the other device.</p>
     <div class="row"><button class="btn sm" data-a="export">Save backup</button><button class="btn sm" data-a="import">Load backup</button><button class="btn sm" data-a="csv">Spreadsheet (CSV)</button></div>
     <input type="file" id="imp" accept=".json,application/json" hidden>
     <p class="dnote" id="d-note" role="status"></p>
@@ -404,7 +407,7 @@ function fixDays(d){const out={};if(!d||typeof d!=='object')return out;
   for(const id in (x.s||{}))if(x.s[id])s[id]=1;
   if(Object.keys(v).length||Object.keys(s).length)out[k]={v,s}}
  return out}
-const st={cfg:blank(),days:{},view:'habits',ym:null,yr:null,open:null,edit:null,keepSheet:false,pop:null,confirm:null,nDays:ALL.slice()};
+const st={cfg:blank(),days:{},view:'habits',ym:null,yr:null,open:null,edit:null,sheet:null,keepSheet:false,pop:null,confirm:null,nDays:ALL.slice()};
 {const t=today();st.ym=[+t.slice(0,4),+t.slice(5,7)];st.yr=+t.slice(0,4)}
 function load(){try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o){st.cfg=fixCfg(o.cfg);st.days=fixDays(o.days)}}catch(e){}}
 let noteT=0;
@@ -530,6 +533,7 @@ function card(h,c){
 const flame=n=>'<span class="fl'+(n?'':' zero')+'" aria-label="'+n+' day streak">'+ico('streak')+n+'</span>';
 const closeBtn='<button class="x" data-a="close" aria-label="Close">'+ico('close')+'</button>';
 function renderSheet(){
+ if(st.sheet==='rem')return renderRemSheet();
  if(st.edit)return renderEdit();
  const h=hab(st.open);if(!h){closeSheet();return}
  const c=monthCtx(),t=c.t,id=esc(h.id),cnt=h.kind==='count',v=val(h,t),s=status(h,t);
@@ -551,13 +555,13 @@ function renderSheet(){
   '<button class="btn wide sh-end" data-a="editthis" data-h="'+id+'">Edit habit</button>'}
 let lastFocus=null;
 function openSheet(id,edit){
- lastFocus=document.activeElement;if(edit){st.edit=id;st.open=null}else{st.open=id;st.edit=null}
+ lastFocus=document.activeElement;st.sheet=null;if(edit){st.edit=id;st.open=null}else{st.open=id;st.edit=null}
  const sh=$('#sheet');sh.hidden=false;renderSheet();document.body.style.overflow='hidden';
  requestAnimationFrame(()=>requestAnimationFrame(()=>sh.classList.add('on')));
  setTimeout(()=>{const b=sh.querySelector('[data-a="close"].x');if(b)b.focus({preventScroll:true})},60)}
 function closeSheet(){
- const sh=$('#sheet');if(sh.hidden)return;st.open=null;st.edit=null;st.confirm=null;sh.classList.remove('on');document.body.style.overflow='';
- setTimeout(()=>{if(!st.open&&!st.edit)sh.hidden=true},320);
+ const sh=$('#sheet');if(sh.hidden)return;st.open=null;st.edit=null;st.sheet=null;st.confirm=null;sh.classList.remove('on');document.body.style.overflow='';
+ setTimeout(()=>{if(!st.open&&!st.edit&&!st.sheet)sh.hidden=true},320);
  if(lastFocus&&lastFocus.focus&&document.contains(lastFocus))try{lastFocus.focus({preventScroll:true})}catch(_){}}
 
 function renderStats(){
@@ -597,7 +601,7 @@ function renderSettings(){
  $('#pList').innerHTML=ps.map(p=>{const now=p.from<=t&&p.to>=t,soon=p.from>t,days=Math.round((parse(p.to)-parse(p.from))/864e5)+1;
   return'<li><span>'+fmtS(p.from)+(p.to!==p.from?' – '+fmtS(p.to):'')+'<small>'+(now?'On now':soon?'Planned':'Done')+' · '+days+' day'+(days===1?'':'s')+'</small></span>'+
    (now?'<button class="btn sm" data-a="resume" data-p="'+esc(p.id)+'">Resume now</button>':'<button class="btn sm" data-a="unpause" data-p="'+esc(p.id)+'">'+(soon?'Cancel':'Remove')+'</button>')+'</li>'}).join('');
- $('#clearB').textContent=st.confirm==='clear'?'Tap again to clear':'Clear all history'}
+ $('#clearB').textContent=st.confirm==='clear'?'Tap again to clear':'Clear all history';renderRemRow()}
 
 const chips=(ds,a,id)=>ORDER.map(w=>'<button type="button" class="dchip" data-a="'+a+'"'+(id?' data-h="'+id+'"':'')+' data-w="'+w+'" aria-pressed="'+ds.includes(w)+'" aria-label="'+DSH[w]+'">'+DSH[w][0]+'</button>').join('');
 const presets=(a,id)=>'<button type="button" class="link" data-a="'+a+'" data-p="all"'+(id?' data-h="'+id+'"':'')+'>Every day</button><button type="button" class="link" data-a="'+a+'" data-p="wk"'+(id?' data-h="'+id+'"':'')+'>Mon–Fri</button>';
@@ -683,6 +687,65 @@ let confirmT=0;
 function armConfirm(k){st.confirm=k;clearTimeout(confirmT);confirmT=setTimeout(()=>{st.confirm=null;render()},4000)}
 function toggleDay(ds,w){const s=new Set(ds);if(s.has(w)){if(s.size===1){toast('A habit needs at least one day.');return null}s.delete(w)}else s.add(w);return[...s].sort()}
 
+/* ---------- reminders: optional, off unless turned on ----------
+   The phone can't schedule a web app's notification itself, so a small server sends an empty push at 12:00 and 20:00
+   in the phone's time zone. The server keeps only the push address and the time zone; the phone writes the message.
+   Server code: reminders/ in this repo. */
+const REM={url:'',key:''}; // filled in once the server is live
+const RMK='stedel.routine.reminders';
+let swReg=null;
+const rmReady=()=>!!(REM.url&&REM.key);
+const rmCan=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const rmGet=()=>{try{return JSON.parse(localStorage.getItem(RMK)||'null')}catch(e){return null}};
+const rmIsOn=()=>{const r=rmGet();return !!(r&&r.on)};
+function rmSave(v){try{v?localStorage.setItem(RMK,JSON.stringify(v)):localStorage.removeItem(RMK)}catch(e){}renderRemRow()}
+function renderRemRow(){const b=$('#rmSw'),o=$('#rmOld');if(!b)return;b.hidden=!rmReady();o.hidden=rmReady();b.setAttribute('aria-checked',String(rmIsOn()))}
+const zone=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'}catch(e){return 'UTC'}};
+const u8=k=>Uint8Array.from(atob(k.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((k.length+3)%4)),c=>c.charCodeAt(0));
+const rmPost=(path,body)=>fetch(REM.url+path,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)}).then(r=>{if(!r.ok)throw new Error('server');return r});
+const ALT='<p class="note sh-p">Rather not? Set a daily reminder called “Routine” in your phone’s Clock or Reminders app instead.</p>';
+function openRem(){lastFocus=document.activeElement;st.sheet='rem';st.open=null;st.edit=null;const sh=$('#sheet');sh.hidden=false;renderSheet();document.body.style.overflow='hidden';
+ requestAnimationFrame(()=>requestAnimationFrame(()=>sh.classList.add('on')))}
+function renderRemSheet(){
+ const top='<div class="sh-top"><div><h2 id="shTitle">Daily reminders</h2></div>'+closeBtn+'</div>';
+ let b;
+ if(!rmCan()&&isIOS&&!standalone())b='<p class="sh-p">On iPhone, reminders work once Routine is on your Home Screen.</p><p class="note sh-p">In Safari, tap Share (the square with an arrow; on newer iPhones it can be inside the ••• menu), then “Add to Home Screen”. Open Routine from there and turn reminders on.</p>'+ALT;
+ else if(!rmCan())b='<p class="sh-p">This browser can’t show reminders. They work in Chrome on Android, and on iPhone once Routine is on your Home Screen.</p>'+ALT;
+ else b='<p class="sh-p">At 12:00 and 20:00, Routine reminds you: “Don’t forget your routine.”</p>'+
+  '<p class="note sh-p"><b>How it works:</b> the reminder comes through your phone’s notification service (Google or Apple). To know when to send it, the Stedel server keeps a random push address and your time zone. Nothing else: no habits, no name. Turn reminders off and both are deleted.</p>'+ALT+
+  '<button class="go wide" data-a="remon"><span>Turn on reminders</span></button><p class="dnote" id="rmMsg" role="status"></p>';
+ $('#shBody').innerHTML=top+b}
+// Called straight from the tap, so the phone allows the permission prompt (iPhone requires that).
+function rmTurnOn(){
+ const msg=m=>{const n=$('#rmMsg');if(n)n.textContent=m};
+ if(!swReg){msg('Still loading. Try again in a moment.');return}
+ msg('Asking your phone…');
+ swReg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(REM.key)}).then(sub=>{
+  const z=zone();
+  return rmPost('/on',{endpoint:sub.endpoint,tz:z}).then(()=>{rmSave({on:true,ep:sub.endpoint,tz:z});closeSheet();toast('Reminders on: 12:00 and 20:00.')},
+   e=>{sub.unsubscribe().catch(()=>{});throw e})
+ }).catch(e=>{
+  if(window.Notification&&Notification.permission==='denied')msg('Notifications are blocked for Routine. Allow them in your phone’s settings, then try again.');
+  else if(e&&e.message==='server'||!navigator.onLine)msg('Couldn’t reach the reminder server. Check your connection and try again.');
+  else msg('Your phone didn’t turn on notifications. Try again, or use a phone alarm instead.')})}
+function rmTurnOff(){
+ rmSave(null);toast('Reminders off.');
+ if(swReg)swReg.pushManager.getSubscription().then(sub=>{if(!sub)return;
+  // Delete the address on the server; if this phone is offline, the push service tells the server it's gone next time.
+  rmPost('/off',{endpoint:sub.endpoint}).catch(()=>{});return sub.unsubscribe()}).catch(()=>{})}
+// When the app opens: only contact the server if something changed (new push address or new time zone).
+function rmCheck(){
+ const r=rmGet();if(!rmReady()||!r||!r.on||!swReg)return;
+ swReg.pushManager.getSubscription().then(sub=>{
+  if(sub)return sub;
+  if(!window.Notification||Notification.permission!=='granted')return null;
+  return swReg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(REM.key)}).catch(()=>null)
+ }).then(sub=>{
+  if(!sub){rmSave(null);toast('Reminders were switched off on this phone.');return}
+  const z=zone();if(sub.endpoint===r.ep&&z===r.tz)return;
+  return rmPost('/on',{endpoint:sub.endpoint,tz:z}).then(()=>rmSave({on:true,ep:sub.endpoint,tz:z}))
+ }).catch(()=>{})}
+
 /* ---------- events ---------- */
 function go(v){if(!VIEWS.includes(v))return;closeSheet();if(location.hash!=='#'+v)location.hash=v;else{st.view=v;render()}scrollTo(0,0)}
 document.addEventListener('click',e=>{
@@ -699,6 +762,8 @@ document.addEventListener('click',e=>{
   case 'cell':cycle(b.dataset.d,id);break;
   case 'open':openSheet(id);break;
   case 'close':closeSheet();break;
+  case 'rem':if(rmIsOn())rmTurnOff();else openRem();break;
+  case 'remon':rmTurnOn();break;
   case 'editthis':openSheet(id,true);break;
   case 'mprev':case 'mnext':{let[y,m]=st.ym;m+=a==='mprev'?-1:1;if(m<1){m=12;y--}if(m>12){m=1;y++}st.ym=[y,m];render();break}
   case 'yprev':case 'ynext':st.yr+=a==='yprev'?-1:1;render();break;
@@ -768,7 +833,7 @@ setInterval(()=>{if(today()!==lastDay)dayCheck()},60000);
 load();route();applyAp();render();renderInstall();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(safeLabels);
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
-if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));navigator.serviceWorker.ready.then(r=>{swReg=r;rmCheck()}).catch(()=>{})}
 }
 </script>
 <script>(function(){var app=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;window.goatcounter={path:function(p){return app?p.split('?')[0].replace(/\/?$/,'/')+'home-screen':p}};addEventListener('appinstalled',function(){if(window.goatcounter&&goatcounter.count)goatcounter.count({path:'installed'+location.pathname.replace(/\/$/,''),title:'Installed',event:true})})})();</script>
