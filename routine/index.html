@@ -489,7 +489,7 @@ function render(){
  VIEWS.forEach(v=>{$('#v-'+v).hidden=v!==st.view});
  if(st.view==='habits')renderHabits();else if(st.view==='stats')renderStats();else renderSettings();
  if((st.open||st.edit)&&!st.keepSheet)renderSheet();
- st.keepSheet=false;st.pop=null;safeLabels()}
+ st.keepSheet=false;st.pop=null;safeLabels();saveToday()}
 function monthCtx(){
  const t=today(),[y,m]=st.ym,N=new Date(y,m,0).getDate(),first=y+'-'+pad(m)+'-01',last=y+'-'+pad(m)+'-'+pad(N);
  return{t,y,m,N,first,last,off:(new Date(y,m-1,1).getDay()+6)%7}}
@@ -711,8 +711,8 @@ function renderRemSheet(){
  let b;
  if(!rmCan()&&isIOS&&!standalone())b='<p class="sh-p">On iPhone, reminders work once Routine is on your Home Screen.</p><p class="note sh-p">In Safari, tap Share (the square with an arrow; on newer iPhones it can be inside the ••• menu), then “Add to Home Screen”. Open Routine from there and turn reminders on.</p>'+ALT;
  else if(!rmCan())b='<p class="sh-p">This browser can’t show reminders. They work in Chrome on Android, and on iPhone once Routine is on your Home Screen.</p>'+ALT;
- else b='<p class="sh-p">At 12:00 and 20:00, Routine reminds you: “Don’t forget your routine.”</p>'+
-  '<p class="note sh-p"><b>How it works:</b> the reminder comes through your phone’s notification service (Google or Apple). To know when to send it, the Stedel server keeps a random push address and your time zone. Nothing else: no habits, no name. Turn reminders off and both are deleted.</p>'+ALT+
+ else b='<p class="sh-p">At 12:00 and 20:00, Routine tells you how many habits are left today. If you’re already done, it just says so, quietly.</p>'+
+  '<p class="note sh-p"><b>How it works:</b> the reminder comes through your phone’s notification service (Google or Apple). To know when to send it, the Stedel server keeps a random push address and your time zone. Nothing else: no habits, no name. Your phone writes the message itself. Turn reminders off and both are deleted.</p>'+ALT+
   '<button class="go wide" data-a="remon"><span>Turn on reminders</span></button><p class="dnote" id="rmMsg" role="status"></p>';
  $('#shBody').innerHTML=top+b}
 // Called straight from the tap, so the phone allows the permission prompt (iPhone requires that).
@@ -745,6 +745,17 @@ function rmCheck(){
   const z=zone();if(sub.endpoint===r.ep&&z===r.tz)return;
   return rmPost('/on',{endpoint:sub.endpoint,tz:z}).then(()=>rmSave({on:true,ep:sub.endpoint,tz:z}))
  }).catch(()=>{})}
+
+// Today's progress, kept on this phone only (in the browser's cache). When a reminder arrives, the service worker
+// reads it to choose the message: "2 habits left today", a quiet "All done today", or the usual reminder.
+let lastToday='';
+function saveToday(){try{
+ if(!('caches' in window))return;
+ const t=today(),pz=pauseOn(t),due=pz?[]:habits().filter(h=>activeOn(h,t)&&scheduled(h,t));
+ const left=due.filter(h=>{const x=status(h,t);return x!=='done'&&x!=='skip'}).length;
+ const v=JSON.stringify({date:t,due:habits().length?due.length:-1,left}); // -1: no habits yet, so the usual reminderif(v===lastToday)return;lastToday=v;
+ caches.open('stedel-routine-state').then(c=>c.put(new URL('__today',new URL('./',location.href)).href,new Response(v,{headers:{'Content-Type':'application/json'}}))).catch(()=>{})
+}catch(e){}}
 
 /* ---------- events ---------- */
 function go(v){if(!VIEWS.includes(v))return;closeSheet();if(location.hash!=='#'+v)location.hash=v;else{st.view=v;render()}scrollTo(0,0)}
