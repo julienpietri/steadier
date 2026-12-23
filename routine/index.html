@@ -691,7 +691,7 @@ function toggleDay(ds,w){const s=new Set(ds);if(s.has(w)){if(s.size===1){toast('
    The phone can't schedule a web app's notification itself, so a small server sends an empty push at 12:00 and 20:00
    in the phone's time zone. The server keeps only the push address and the time zone; the phone writes the message.
    Server code: reminders/ in this repo. */
-const REM={url:'',key:''}; // filled in once the server is live
+const REM={url:'https://stedel-reminders.walter-stedel.workers.dev',key:'BKqjhHbO86LPOTQQ3PI_MOkCanM2Ap8HAlAoLhXuNZQIpuLKUNVfIqNBgPyzBGDJM7Ll_4GQ9sqk3jInDNUBBtc'};
 const RMK='stedel.routine.reminders';
 let swReg=null;
 const rmReady=()=>!!(REM.url&&REM.key);
